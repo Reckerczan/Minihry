@@ -63,9 +63,7 @@ jobs:
           ALIAS=$(keytool -list -v -keystore "$RUNNER_TEMP/key.jks" -storepass:env KEYSTORE_PASSWORD | grep -m1 'Alias name:' | cut -d: -f2 | xargs)
           "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-key-alias "$ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
-            --out minihry.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
-          "$TOOLS/apksigner" verify --print-certs minihry.apk
+            --out "minihry-v$VERSION.apk" android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$TOOLS/apksigner" verify --print-certs "minihry-v$VERSION.apk"
           rm "$RUNNER_TEMP/key.jks"
-          # the plain name serves as the permanent download link
-          cp minihry.apk "minihry-v$VERSION.apk"
-          gh release create "v$VERSION" minihry.apk "minihry-v$VERSION.apk" --title "Verze $VERSION" --notes "Minihry $VERSION"
+          gh release create "v$VERSION" "minihry-v$VERSION.apk" --title "Verze $VERSION" --notes "Minihry $VERSION"
