@@ -243,7 +243,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #bb-stock p{display:flex;justify-content:space-between;margin:0 0 4px;font-size:13px}
 #bb-next{display:flex;gap:3px;height:20px;overflow:hidden}
 #bb-next i{flex:0 0 18px;height:18px}
-#bb-wrap{background:rgba(0,0,0,.28);border:2px solid var(--line);border-radius:16px;padding:4px}
+#bb-wrap{position:relative;background:rgba(0,0,0,.28);border:2px solid var(--line);border-radius:16px;padding:4px}
 #bb-board{position:relative;aspect-ratio:1;touch-action:manipulation;overflow:hidden}
 .bb{position:absolute;transition:left .22s ease-in,top .22s ease-in}
 .bb i,#bb-next i{display:block;border-radius:50%;background:radial-gradient(ellipse 30% 16% at 50% 24%,rgba(255,255,255,.6) 90%,transparent),radial-gradient(circle at 38% 32%,var(--a),var(--b) 75%)}
@@ -255,6 +255,18 @@ dialog p{margin-bottom:10px;line-height:1.45}
 @keyframes bbno{25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
 .c0{--a:#ff5a6e;--b:#c4183c}.c1{--a:#ffd23f;--b:#e08a00}.c2{--a:#4cd97b;--b:#118a43}.c3{--a:#4aa8ff;--b:#1257c4}.c4{--a:#b977ff;--b:#6a2bc4}
 #bb-msg{text-align:center;min-height:1.4em;margin:10px 0 0;font-size:15px}
+#bb-stuck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:90%;padding:12px 18px;border-radius:16px;background:rgba(11,16,48,.92);border:2px solid var(--line);font-size:22px;font-weight:800;text-align:center;pointer-events:none}
+.bb-plus{position:absolute;transform:translate(-50%,-50%);font-size:28px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #000;pointer-events:none;animation:bbplus 1s linear forwards;z-index:2}
+@keyframes bbplus{to{opacity:0;margin-top:-34px}}
+#bb-tools{display:flex;gap:12px;margin-top:8px;padding-bottom:8px}
+#bb-tools button{flex:1;padding:11px 6px 10px;border:0;border-radius:16px;color:#fff;font-weight:800;font-size:17px;line-height:1.25;background:linear-gradient(#4fa3ff,#2160cc);--edge:#123c85;box-shadow:0 6px 0 var(--edge),0 10px 16px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 2px rgba(0,0,0,.45);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s,box-shadow .08s,filter .08s}
+#bb-tools #bb-recolor{background:linear-gradient(#b477ff,#7130c9);--edge:#461b83}
+#bb-tools small{display:block;font-size:13px;font-weight:600;opacity:.9}
+#bb-tools button.down:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 var(--edge),0 2px 6px rgba(0,0,0,.45),inset 0 3px 8px rgba(0,0,0,.35);filter:brightness(1.18)}
+#bb-tools button:disabled{filter:grayscale(1);opacity:.45}
+#bb-tools[hidden]{display:none}
+.bb.new i{animation:bbnew .7s ease-out}
+@keyframes bbnew{40%{transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 14px #fff}}
 /* během pauzy není pole vidět, čas stojí */
 body:has(#paused[open]) #bb-board{visibility:hidden}
 </style>
@@ -563,13 +575,14 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="bublinky" class="screen" hidden>
 <header class="bar"><button class="back" id="bbback" aria-label="Zpět">←</button><h1>Bublinky</h1><div class="icons"><button id="bbmusic"></button><button id="bbsfx"></button></div></header>
 <div class="body">
-<div class="lvl" id="bb-menu"><p>Praskej skupiny tří a více stejných bublinek. Projdi všech 6 levelů od pole 7×7 až po 12×12 co nejrychleji.</p>
+<div class="lvl" id="bb-menu"><p>Praskej skupiny tří a více stejných bublinek. Projdi všech 6 levelů od pole 7×7 až po 12×12 a nasbírej co nejvíc bodů.</p>
 <button class="big" id="bb-go">Hrát</button></div>
 <div id="bb-play" hidden>
-<div id="bb-info"><div>Level<b id="bb-level"></b></div><div>Čas<b id="bb-time"></b></div><div>Prasklo<b id="bb-popped"></b></div></div>
+<div id="bb-info"><div>Body<b id="bb-score"></b></div><div>Čas<b id="bb-time"></b></div><div>Level<b id="bb-level"></b></div></div>
 <div id="bb-stock"><p><span>Zásobník</span><b id="bb-left"></b></p><div id="bb-next"></div></div>
-<div id="bb-wrap"><div id="bb-board" aria-label="Hrací pole"></div></div>
+<div id="bb-wrap"><div id="bb-board" aria-label="Hrací pole"></div><div id="bb-stuck" role="status" hidden>Není co prasknout</div></div>
 <p id="bb-msg" aria-live="polite"></p>
+<div id="bb-tools"><button type="button" id="bb-shuffle">Promíchat<small>−10 bodů</small></button><button type="button" id="bb-recolor">Přebarvit<small>−15 bodů</small></button></div>
 <button class="big" id="bb-cont" hidden></button>
 </div></div></div>
 <dialog id="paused"><h2 style="text-align:center">⏸ Pauza</h2>
@@ -621,6 +634,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 20; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.40", d:"31.12.2026", t:"Bublinky: hraje se na body, tlačítka Promíchat a Přebarvit, ukazuje se zisk za prasknutí a hraje klidnější hudba."},
   {v:"1.39", d:"31.12.2026", t:"Přidána hra Bublinky se zvukem praskání a hudbou, 6 levelů od 7×7 do 12×12 na čas. Na hlavní obrazovce přibylo místo pro další hru."},
   {v:"1.38", d:"30.12.2026", t:"Všechny hry mají vlastní úvodní menu s vymazáním výsledků nebo postupu a tlačítko pauzy. Rozehraná hra se ukládá a dá se v ní pokračovat."},
   {v:"1.37", d:"30.12.2026", t:"Přidáno Nastavení (ozubené kolečko) s aktualizacemi jako v Nákupních seznamech: kontrola nové verze po spuštění i ručně, upozornění lze odložit nebo vypnout a po aktualizaci se ukáže, co se změnilo."},
@@ -684,8 +698,8 @@ const Snd = (() => {
   function plan() {
     while (time < ac.currentTime + .3) {
       const n = song.tune[step % 32];
-      if (n !== null) tone(hz(n), time, song.beat*.9, "square", .06, gain, .025);
-      if (step % 2 === 0) tone(hz(song.bass[(step % 32) >> 3] - (step % 4 ? 0 : 12) + 24), time, song.beat*1.1, "triangle", .15, gain, .03);
+      if (n !== null) tone(hz(n), time, song.beat*(song.len || .9), song.wave || "square", song.vol || .06, gain, song.wave ? .001 : .025);
+      if (step % 2 === 0) tone(hz(song.bass[(step % 32) >> 3] - (step % 4 ? 0 : 12) + 24), time, song.beat*(song.wave ? 2.4 : 1.1), song.wave || "triangle", song.wave ? .09 : .15, gain, song.wave ? .001 : .03);
       step++; time += song.beat;
     }
   }
@@ -3606,8 +3620,10 @@ window.mys={state:()=>({state,score,lives,left,round,mouse:pos(mouse),cats:cats.
 // ---- Bublinky ----
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("bublinky"), board=q("bb-board");
-const SIZES=[7,8,9,10,11,12], COLORS=5, BEST="minihry.bublinky.best", DONE="minihry.bublinky.level";
-const SONG={beat:.26, tune:[12,null,16,null,19,null,24,19, 17,null,21,null,24,null,21,null, 14,null,17,null,21,null,26,21, 19,null,23,null,19,14,null,null], bass:[-9,-4,-7,-2]};
+const SIZES=[7,8,9,10,11,12], COLORS=5, BEST="minihry.bublinky.score", DONE="minihry.bublinky.level";
+const SONG={beat:.5, wave:"sine", vol:.11, len:3.2, tune:[15,null,null,19,null,null,22,null, 20,null,null,null,17,null,null,null, 19,null,null,15,null,null,12,null, 14,null,null,null,17,null,null,null], bass:[-9,-4,-7,-2]};
+const points=n=>n<=6?2*n-3:Math.min(30,n+3);
+const record=()=>{if(G.score>load(BEST))save(BEST,G.score)};
 const rnd=n=>Math.random()*n|0, color=()=>rnd(COLORS);
 // G: level, pole (řádky shora, null = prázdno), zásobník, prasklé bublinky, čas v ms
 let G=null, run=0, busy=false, next=1, els=new Map(), last=0;
@@ -3634,24 +3650,44 @@ function settle(){
   }
   for(let y=0;y<n;y++){const row=b[y].filter(Boolean);while(row.length<n)row.push(null);b[y]=row}
 }
-// aby hra nikdy neuvízla: když není žádná skupina, tři sousední bublinky dostanou stejnou barvu
-// (po pádu dolů a doleva tvoří zbylé bublinky vždy jeden souvislý celek)
-function unstick(){
-  const b=G.board, all=cells(b);
-  if(all.length<3||playable(b))return false;
-  const [sx,sy]=all[rnd(all.length)], list=[[sx,sy]];
+// trojice sousedních bublinek (po pádu dolů a doleva tvoří zbylé bublinky vždy jeden celek)
+function triple(b){
+  const all=cells(b), list=[all[rnd(all.length)]];
   for(let i=0;i<list.length&&list.length<3;i++){const [x,y]=list[i];
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,v=y+dy;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5)){const u=x+dx,v=y+dy;
       if(list.length<3&&b[v]?.[u]&&!list.some(c=>c[0]===u&&c[1]===v))list.push([u,v])}}
-  for(const [x,y] of list)b[y][x]={k:b[sy][sx].k,id:b[y][x].id};
-  return true;
+  return list;
+}
+const counts=b=>cells(b).reduce((t,[x,y])=>(t[b[y][x].k]++,t),Array(COLORS).fill(0));
+const canShuffle=b=>counts(b).some(n=>n>=3);
+// promíchání: bublinky si vymění místa a tři stejné se vždy dostanou k sobě
+function shuffle(){
+  const b=G.board, all=cells(b), list=all.map(([x,y])=>b[y][x]);
+  for(let i=list.length-1;i>0;i--){const j=rnd(i+1);[list[i],list[j]]=[list[j],list[i]]}
+  all.forEach(([x,y],i)=>b[y][x]=list[i]);
+  const n=counts(b), good=n.map((v,k)=>v>=3?k:-1).filter(k=>k>=0), k=good[rnd(good.length)], spot=triple(b);
+  for(const [x,y] of spot){
+    if(b[y][x].k===k)continue;
+    const [u,v]=all.find(([u,v])=>b[v][u].k===k&&!spot.some(c=>c[0]===u&&c[1]===v));
+    [b[y][x],b[v][u]]=[b[v][u],b[y][x]];
+  }
+}
+// přebarvení: nejvýš dvě bublinky dostanou barvu sousední a vznikne nová trojice
+function recolor(){
+  const b=G.board;
+  for(let t=0;t<200;t++){
+    const spot=triple(b), [sx,sy]=spot[0], k=b[sy][sx].k, other=spot.filter(([x,y])=>b[y][x].k!==k);
+    if(!other.length)continue;
+    for(const [x,y] of other)b[y][x]={k,id:b[y][x].id};
+    return other.map(([x,y])=>b[y][x].id);
+  }
+  return null;
 }
 function deal(level){
   const n=SIZES[level];
   G.level=level;
   G.board=[...Array(n)].map(()=>[...Array(n)].map(bubble));
   G.stock=[...Array(3*n*n)].map(color);
-  unstick();
 }
 
 function draw(){
@@ -3674,26 +3710,51 @@ function info(){
   const n=size();
   q("bb-level").textContent=`${G.level+1} / ${SIZES.length}`;
   q("bb-time").textContent=clock(G.time);
-  q("bb-popped").textContent=G.popped;
+  q("bb-score").textContent=G.score;
   q("bb-left").textContent=`${G.stock.length} ze ${3*n*n}`;
   q("bb-next").innerHTML=G.stock.slice(0,18).map(k=>`<i class="c${k}"></i>`).join("");
+  stuck();
 }
-const clearBoard=()=>{board.innerHTML="";els=new Map()};
+// nápis přes pole a dostupnost tlačítek
+function stuck(){
+  const n=cells(G.board).length;
+  q("bb-stuck").hidden=busy||G.wait||G.over||n<3||playable(G.board);
+  q("bb-shuffle").disabled=!canShuffle(G.board);
+}
+// zisk bodů se ukáže tam, kde bublinky praskly, a hned mizí
+function plus(value,list){
+  const n=size(), mid=i=>(list.reduce((t,c)=>t+c[i],0)/list.length+.5)/n, e=document.createElement("div");
+  e.className="bb-plus";e.textContent="+"+value;
+  e.style.left=board.offsetLeft+board.clientWidth*mid(0)+"px";e.style.top=board.offsetTop+board.clientHeight*mid(1)+"px";
+  q("bb-wrap").append(e);setTimeout(()=>e.remove(),1000);
+}
+function help(kind){
+  if(!G||busy||G.wait||G.over||cells(G.board).length<3||(kind==="shuffle"&&!canShuffle(G.board)))return;
+  let changed=[];
+  if(kind==="shuffle")shuffle();else if(!(changed=recolor()))return;
+  G.score=Math.max(0,G.score-(kind==="shuffle"?10:15));G.used=true;
+  Snd.sfx(kind==="shuffle"?[300,420,560]:[520,780],.09,"triangle");
+  draw();
+  for(const id of changed){const e=els.get(id);e.getBoundingClientRect();e.classList.add("new")}
+  q("bb-msg").textContent=kind==="shuffle"?"Bublinky jsou promíchané.":"Dvě bublinky změnily barvu.";
+}
+const clearBoard=()=>{board.innerHTML="";els=new Map();q("bb-stuck").hidden=true;q("bb-wrap").querySelectorAll(".bb-plus").forEach(e=>e.remove())};
 const active=()=>!screen.hidden&&!q("bb-play").hidden;
 const refresh=()=>{Snd.icons("bb",false,false);Snd.music(active()&&!q("paused").open&&!document.hidden?SONG:null)};
 function show(){
   run++;busy=false;clearBoard();
-  q("bb-menu").hidden=true;q("bb-play").hidden=false;q("bb-cont").hidden=true;q("bb-msg").textContent="Ťukni na skupinu 3 a více stejných bublinek";
+  q("bb-menu").hidden=true;q("bb-play").hidden=false;q("bb-cont").hidden=true;q("bb-tools").hidden=false;q("bb-msg").textContent="Ťukni na skupinu 3 a více stejných bublinek";
   draw();last=performance.now();refresh();
 }
-function start(){G={level:0,popped:0,time:0,wait:false};deal(0);show()}
+function start(){G={level:0,score:0,popped:0,time:0,wait:false,old:load(BEST)};deal(0);show()}
 const later=(f,ms)=>{const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)f()}),ms)};
 
 function tap(x,y){
   if(busy||G.wait||!G.board[y]?.[x])return;
   const list=group(G.board,x,y), e=([a,b])=>els.get(G.board[b][a].id);
   if(list.length<3){const el=e(list[0]);el.classList.remove("no");el.getBoundingClientRect();el.classList.add("no");Snd.sfx([140],.08,"sine");return}
-  busy=true;q("bb-msg").textContent="";
+  busy=true;q("bb-msg").textContent="";q("bb-stuck").hidden=true;
+  const gain=points(list.length);G.score+=gain;record();
   const out=list.map(e), gap=Math.min(90,900/list.length);
   out.forEach(el=>el.classList.add("sel"));
   // tah se započítá hned, animace ho jen ukáže
@@ -3705,42 +3766,46 @@ function tap(x,y){
   if(!G.stock.length&&rest.length<3){tail=rest;G.popped+=rest.length}
   const lastOnes=tail.map(([a,b])=>G.board[b][a]);
   for(const [a,b] of tail)G.board[b][a]=null;
-  const done=!cells(G.board).length, fixed=!done&&unstick(), finished=G.level;
+  const done=!cells(G.board).length, finished=G.level;
   // hotový level se hned zapíše a rozdá se další, aby šlo kdykoli odejít
   let result=null;
   if(done){
-    result={level:finished,time:G.time,popped:G.popped};
+    result={level:finished,time:G.time,score:G.score,record:G.score>G.old};
     if(finished+1>(load(DONE)||0))save(DONE,finished+1);
     if(finished===SIZES.length-1){
-      const sec=Math.max(1,Math.round(G.time/1000)), old=load(BEST);
-      result.record=!old||sec<old; if(result.record)save(BEST,sec);
       G.over=true;
     } else G.wait=true;
   }
   const final=done&&!G.over?()=>deal(finished+1):()=>{};
-  const shown=G;
   const fall=()=>{
     if(tail.length){
       // ukázat dopad posledních bublinek a prasknout je
       lastOnes.forEach((c,i)=>{const el=els.get(c.id)||out[0];if(els.has(c.id)){later(()=>{el.classList.add("pop");Snd.pop()},300+i*140);els.delete(c.id);later(()=>el.remove(),520+i*140)}});
     }
-    if(!done){draw();busy=false;if(fixed)q("bb-msg").textContent="Nebylo co prasknout, bublinky se přebarvily."}
+    if(!done){busy=false;draw()}
     else later(()=>finish(result),tail.length?700:250);
   };
   if(tail.length){tail.forEach(([a,b],i)=>{const c=lastOnes[i];const el=els.get(c.id);if(el){const p=100/size();el.style.left=a*p+"%";el.style.top=b*p+"%"}})}
-  out.forEach((el,i)=>later(()=>{el.classList.add("pop");Snd.pop();q("bb-popped").textContent=shown.popped-list.length-tail.length+i+1},120+i*gap));
+  out.forEach((el,i)=>later(()=>{el.classList.add("pop");Snd.pop()},120+i*gap));
+  later(()=>{q("bb-score").textContent=result?result.score:G.score;plus(gain,list)},120);
   later(()=>{out.forEach(el=>el.remove());fall()},120+list.length*gap+180);
   final();
 }
 function finish(r){
-  busy=false;clearBoard();
+  busy=false;clearBoard();q("bb-tools").hidden=true;
   const end=r.level===SIZES.length-1, b=q("bb-cont"), n=SIZES[r.level+1];
-  q("bb-level").textContent=`${r.level+1} / ${SIZES.length}`;q("bb-popped").textContent=r.popped;q("bb-left").textContent="0";q("bb-next").innerHTML="";
-  q("bb-msg").textContent=end?`Celý čas ${clock(r.time)}, prasklo ${r.popped} bublinek.`:`Level ${r.level+1} je hotový.`;
+  q("bb-level").textContent=`${r.level+1} / ${SIZES.length}`;q("bb-score").textContent=r.score;q("bb-left").textContent="0";q("bb-next").innerHTML="";
+  q("bb-msg").textContent=end?`Celkem ${r.score} bodů, čas ${clock(r.time)}.`:`Level ${r.level+1} je hotový.`;
   b.textContent=end?"Hrát znovu":`Další level (${n}×${n})`;b.hidden=false;
   b.onclick=()=>{document.getElementById("banner")?.remove();document.getElementById("confetti")?.remove();if(end)return start();G.wait=false;show()};
   Snd.sfx([523,659,784,1047],.14,"triangle");
-  celebrate(q("bb-wrap"),end?"Dohráno!":`Level ${r.level+1} hotový!`,end?(r.record?"Nový rekord "+clock(r.time):"Čas "+clock(r.time)):"",true);
+  celebrate(q("bb-wrap"),end?"Dohráno!":`Level ${r.level+1} hotový!`,end?(r.record?"Nový rekord: "+r.score+" bodů":r.score+" bodů"):"",true);
+}
+for(const kind of ["shuffle","recolor"]){
+  const b=q("bb-"+kind); let at=0;
+  b.addEventListener("pointerdown",()=>{at=performance.now();b.classList.add("down")});
+  for(const t of ["pointerup","pointercancel","pointerleave"])b.addEventListener(t,()=>setTimeout(()=>b.classList.remove("down"),Math.max(0,140-(performance.now()-at))));
+  b.onclick=()=>help(kind);
 }
 board.addEventListener("click",e=>{const r=board.getBoundingClientRect(), n=size();tap(Math.floor((e.clientX-r.left)/r.width*n),Math.floor((e.clientY-r.top)/r.height*n))});
 setInterval(()=>{
@@ -3764,19 +3829,19 @@ const soon=q("grid").children[19];soon.textContent="hra se připravuje";soon.cla
 
 Hub.pauser("bublinky",q("bb-play"));
 Hub.add("bublinky",{screen,menu:q("bb-menu"),play:q("bb-go"),
-  info:()=>{const t=load(BEST), l=load(DONE);return "<p><b>Rekord:</b> "+(t?clock(t*1000)+" (všech 6 levelů)":l?"dokončený level "+l:"zatím žádný")+"</p>"},
-  reset:{label:"Vymazat rekord",fn(){Hub.drop(BEST);Hub.drop(DONE)}},
+  info:()=>{const t=load(BEST), l=load(DONE);return "<p><b>Rekord:</b> "+(t?t+" bodů":"zatím žádný")+(l?"<br>Nejvyšší dokončený level: "+l:"")+"</p>"},
+  reset:{label:"Vymazat rekord",fn(){Hub.drop(BEST);Hub.drop(DONE);Hub.drop("minihry.bublinky.best")}},
   snap(){
     if(q("bb-play").hidden||!G)return;
-    if(G.over||(!G.popped&&!G.level))return null;
-    return {level:G.level,popped:G.popped,time:Math.round(G.time),stock:G.stock,board:G.board.map(r=>r.map(c=>c?c.k:-1))};
+    if(G.over||(!G.popped&&!G.level&&!G.used))return null;
+    return {level:G.level,score:G.score,old:G.old,used:G.used,popped:G.popped,time:Math.round(G.time),stock:G.stock,board:G.board.map(r=>r.map(c=>c?c.k:-1))};
   },
   resume(d){
-    G={level:d.level,popped:d.popped,time:d.time,stock:d.stock.slice(),wait:false,board:d.board.map(r=>r.map(k=>k<0?null:{k,id:next++}))};
+    G={level:d.level,score:d.score||0,old:d.old??load(BEST),used:d.used,popped:d.popped,time:d.time,stock:d.stock.slice(),wait:false,board:d.board.map(r=>r.map(k=>k<0?null:{k,id:next++}))};
     show();
   }});
 q("bb-go").onclick=start;
-window.bublinky={state:()=>G&&{level:G.level,popped:G.popped,time:G.time,left:G.stock.length,busy,wait:G.wait,over:!!G.over,board:G.board.map(r=>r.map(c=>c?c.k:-1))}};
+window.bublinky={points,set:f=>{f(G);draw()},state:()=>G&&{score:G.score,level:G.level,popped:G.popped,time:G.time,left:G.stock.length,busy,wait:G.wait,over:!!G.over,board:G.board.map(r=>r.map(c=>c?c.k:-1))}};
 })();
 </script>
 <script>
@@ -3800,7 +3865,7 @@ const HELP={
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, potvůrky můžete zašlápnout shora. Body jsou za uběhnutou vzdálenost, máte 3 životy.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
- "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. O rekordu rozhoduje celkový čas.",
+ "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 10 bodů, Přebarvit za 15 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
  "mys": "Šipkami nebo tahem prstu veďte myš a sbírejte drobky. Po snědení sýra můžete kočky na chvíli odehnat. Máte 3 životy."
 };
 const dlg=document.getElementById("ghelp");
