@@ -29,6 +29,9 @@ jobs:
           npx cap add android
           if [ -d android-res ]; then cp -r android-res/. android/app/src/main/res/; fi
           # the games are laid out for a phone held upright
+          # own native code: the Google Drive sign-in for backups
+          cp android-src/*.java android/app/src/main/java/cz/recker/minihry/
+          printf '\ndependencies {\n    implementation "com.google.android.gms:play-services-auth:21.3.0"\n}\n' >> android/app/build.gradle
           sed -i 's/<activity$/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           grep -q 'screenOrientation="portrait"' android/app/src/main/AndroidManifest.xml
 

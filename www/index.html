@@ -675,8 +675,37 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <button type="button" class="big alt" id="vol-test">Vyzkoušet zvuk ve hře</button>
 <p>Platí pro hudbu i zvuky ve všech hrách.</p>
 </div></details>
+<details id="setbak"><summary>💾 Záloha</summary><div>
+<p><b>Ruční záloha:</b></p>
+<button type="button" class="big" id="export">Exportovat</button>
+<button type="button" class="big alt" id="import">Importovat ze souboru</button>
+<button type="button" class="big alt" id="paste">Importovat z textu</button>
+<button type="button" class="big alt" id="undo" hidden>Vrátit stav před importem</button>
+<input type="file" id="impfile" accept=".json,application/json,text/plain" hidden>
+<p><b>Automatická záloha na Google Disk:</b></p>
+<div class="two"><button type="button" class="opt" data-drive="on">Zapnuto</button><button type="button" class="opt" data-drive="off">Vypnuto</button></div>
+<button type="button" class="big" id="drivenow">Zálohovat teď</button>
+<button type="button" class="big alt" id="drivelist">Obnovit z Disku</button>
+<button type="button" class="big alt" id="drivewipe">Smazat všechny zálohy</button>
+<p id="drivemsg" role="status"></p>
+</div></details>
 <button class="big alt" id="setclose">Hotovo</button>
 </dialog>
+<dialog id="drivebox"><h2>Zálohy na Google Disku</h2><p id="driveinfo"></p>
+<div id="driveitems" style="max-height:45vh;overflow:auto"></div>
+<button type="button" class="big" id="driveclose">Zpět</button></dialog>
+<dialog id="drivedel"><h2>Smazat všechny zálohy na Google Disku?</h2><p>Nepůjde to vrátit. Data v telefonu zůstanou.</p>
+<button type="button" class="big" id="drivedelyes">Ano, smazat</button>
+<button type="button" class="big alt" id="drivedelno">Ne</button></dialog>
+<dialog id="impbox"><h2>Import zálohy</h2><p id="impinfo"></p>
+<p><b>Sloučit</b> nechá z obou stran lepší rekordy. <b>Nahradit</b> přepíše vše zálohou.</p>
+<button type="button" class="big" id="impmerge">Sloučit</button>
+<button type="button" class="big alt" id="impreplace">Nahradit</button>
+<button type="button" class="big alt" id="impcancel">Zrušit</button></dialog>
+<dialog id="textbox"><h2 id="texttitle"></h2><p id="texthint"></p>
+<textarea id="textval" rows="6" aria-label="Text zálohy" style="width:100%;font:inherit;font-size:13px;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px"></textarea>
+<button type="button" class="big" id="textok"></button>
+<button type="button" class="big alt" id="textclose">Zpět</button></dialog>
 <dialog id="quit"><h2 style="text-align:center">Ukončit aplikaci?</h2>
 <button class="big" id="quityes">Ano</button><button class="big alt" id="quitno">Ne</button></dialog>
 <dialog id="news"><h2>✅ Aktualizace proběhla</h2><p id="newsver"></p>
@@ -695,7 +724,9 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <p>Děkujeme, že jste si ji vybrali.</p>
 <p>Nápovědu ke každé hře najdete přímo v ní pod otazníkem <b>?</b> vpravo nahoře.</p>
 <p>Rozehraná hra se ukládá. Po návratu pokračujete tlačítkem <b>Pokračovat ve hře</b>.</p>
-<p>Pod ozubeným kolečkem je <b>Nastavení</b>: hlasitost hudby a zvuků, kontrola aktualizací a upozornění na novou verzi.</p>
+<p>Pod ozubeným kolečkem je <b>Nastavení</b>: hlasitost hudby a zvuků, záloha, kontrola aktualizací a upozornění na novou verzi.</p>
+<p><b>💾 Záloha:</b> Export uloží rekordy, výsledky, rozehrané hry a nastavení do souboru. Při importu je můžete sloučit s těmi v telefonu (zůstanou lepší rekordy), nebo je nahradit. Po importu lze vrátit předchozí stav.</p>
+<p><b>☁️ Google Disk</b> (jen v nainstalované aplikaci): po zapnutí a přihlášení ke Google účtu se data sama zálohují, když aplikaci opustíte a něco se změnilo. Zálohy se ukládají do skryté složky aplikace, ostatní soubory na Disku aplikace nevidí.</p>
 <hr>
 <p style="text-align:center;font-style:italic">© <span id="year"></span> Recker, verze: <span id="ver"></span><br><a href="mailto:recker@seznam.cz" style="color:inherit">recker@seznam.cz</a></p>
 <button id="close">Zavřít</button>
@@ -703,6 +734,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.48", d:"31.12.2026", t:"Záloha v Nastavení: export, import ze souboru nebo textu, návrat před import a automatická záloha na Google Disk."},
   {v:"1.47", d:"31.12.2026", t:"Člověče, nezlob se! má zvuky (bez hudby) a název nahoře na jednom řádku."},
   {v:"1.46", d:"31.12.2026", t:"Drobné úpravy hry Člověče, nezlob se!"},
   {v:"1.45", d:"31.12.2026", t:"Podržení prstu už nevyvolá výběr textu ani nabídku úprav."},
@@ -4387,9 +4419,267 @@ paint();
 })();
 </script>
 <script>
+// ---- záloha: export, import a Google Disk, stejně jako v Nákupních seznamech ----
+(() => {
+const $=id=>document.getElementById(id);
+const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const write=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+// data začínají "minihry.", pomocné klíče "minihry-" se nezálohují
+const SAFETY="minihry-pojistka",NOTE="minihry-msg";
+const isKey=k=>/^minihry\.[a-z0-9._-]{1,40}$/i.test(k);
+const isSave=k=>k.startsWith("minihry.save."),isTally=k=>k.startsWith("minihry.vysledky.");
+const isLook=k=>/^minihry\.(hlasitost|hudba|zvuky|volba\..+|cihly\.obtiznost)$/.test(k);
+const lowerWins=k=>/^minihry\.(pexeso\.best\d|sudoku\.\d)$/.test(k);
+const keys=()=>{try{return Object.keys(localStorage).filter(isKey).sort()}catch(e){return []}};
+const hasData=()=>keys().some(k=>!isLook(k)&&read(k)!=="0"&&read(k)!=="{}");
+const makeBackup=()=>JSON.stringify({app:"minihry",format:1,saved:Date.now(),data:Object.fromEntries(keys().map(k=>[k,read(k)]))});
+const parse=t=>{try{return JSON.parse(t)}catch(e){return null}};
+// přijme jen to, co aplikace sama ukládá
+function readBackup(text){
+  const d=parse(text);
+  if(!d||d.app!=="minihry"||d.format!==1||!d.data||typeof d.data!=="object")return null;
+  const data={};
+  for(const [k,v] of Object.entries(d.data)){
+    if(!isKey(k)||typeof v!=="string"||v.length>2e5||v.includes("<"))continue;
+    if(isTally(k)){
+      const t=parse(v);if(!t||typeof t!=="object")continue;
+      data[k]=JSON.stringify(Object.fromEntries(Object.entries(t).filter(([a,n])=>!/[<>&]/.test(a)&&Number.isFinite(n))));
+    }else if(isSave(k)){if(parse(v)!==null)data[k]=v}
+    else if(/^\d{1,12}(\.\d+)?$/.test(v))data[k]=v;
+  }
+  return data;
+}
+// při sloučení: lepší rekord vyhrává, nastavení a rozehrané hry telefonu zůstávají
+function merged(k,mine,theirs){
+  if(mine==null)return theirs;
+  if(isSave(k)||isLook(k))return mine;
+  if(isTally(k)){
+    const a=parse(mine)||{},b=parse(theirs)||{};
+    for(const n in b)a[n]=Math.max(a[n]||0,b[n]);
+    return JSON.stringify(a);
+  }
+  const a=+mine||0,b=+theirs||0;
+  if(lowerWins(k))return a&&(!b||a<=b)?mine:theirs;
+  return b>a?theirs:mine;
+}
+function applyBackup(data,replace){
+  if(replace)for(const k of keys())if(!(k in data))write(k,null);
+  for(const [k,v] of Object.entries(data))write(k,replace?v:merged(k,read(k),v));
+}
+// hry si čtou data při spuštění, proto se po importu aplikace načte znovu
+function restart(msg){try{sessionStorage.setItem(NOTE,msg)}catch(e){}location.reload()}
+function toast(msg){
+  const t=document.createElement("div");t.setAttribute("role","status");t.textContent=msg;
+  t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + var(--sab));z-index:99;max-width:90vw;padding:12px 18px;border-radius:14px;background:#14213d;color:#fff;font-weight:700;text-align:center;box-shadow:0 4px 16px #0006";
+  ((document.querySelector("dialog[open]"))||document.body).append(t);setTimeout(()=>t.remove(),3000);
+}
+function showText(text){
+  const out=text!=null;
+  $("texttitle").textContent=out?"Záloha jako text":"Vložit text zálohy";
+  $("texthint").textContent=out?"Soubor tady uložit nejde. Zkopírujte text a uschovejte ho.":"Vložte sem zkopírovaný text zálohy.";
+  $("textval").value=out?text:"";$("textval").readOnly=out;
+  $("textok").textContent=out?"Kopírovat":"Načíst";$("textok").dataset.mode=out?"copy":"load";
+  $("textbox").showModal();
+}
+async function exportData(){
+  if(!hasData()){toast("Zatím není co zálohovat");return}
+  const text=makeBackup(),d=new Date(),two=n=>String(n).padStart(2,"0");
+  const name=`minihry-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}.json`;
+  $("settings").close();
+  const plug=window.Capacitor?.Plugins;
+  try{
+    if(plug?.Filesystem&&plug?.Share){
+      const {uri}=await plug.Filesystem.writeFile({path:name,data:text,directory:"CACHE",encoding:"utf8"});
+      await plug.Share.share({title:name,files:[uri]});
+      return;
+    }
+    const downloads=await window.claude?.use("downloads");
+    if(downloads){await downloads.save({filename:name,data:text});toast("Záloha uložena");return}
+  }catch(e){
+    // zavření nabídky sdílení není chyba
+    if(e?.code==="declined"||/cancel/i.test(e?.message||""))return;
+  }
+  showText(text);
+}
+const when=t=>new Date(t).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
+let incoming=null;
+function offerImport(text){
+  const data=readBackup(text);
+  if(!data){toast("Tohle není záloha z Miniher");return}
+  incoming=data;
+  const k=Object.keys(data),saves=k.filter(isSave).length,records=k.filter(x=>!isSave(x)&&!isTally(x)&&!isLook(x)&&data[x]!=="0").length;
+  const at=+parse(text).saved;
+  $("impinfo").textContent=(at?"Záloha z "+when(at)+". ":"")+"Uložených rekordů: "+records+", rozehraných her: "+saves+".";
+  $("impbox").showModal();
+}
+function doImport(replace){
+  const data=incoming;incoming=null;$("impbox").close();
+  if(!data)return;
+  try{localStorage.setItem(SAFETY,makeBackup())}catch(e){
+    if(replace){toast("Nejde uložit pojistnou kopii, nic se nezměnilo");return}
+  }
+  applyBackup(data,replace);
+  restart(replace?"Data nahrazena":"Sloučeno");
+}
+$("export").onclick=exportData;
+$("import").onclick=()=>$("impfile").click();
+$("impfile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  $("settings").close();
+  try{offerImport(f.size>5e6?"":await f.text())}catch(err){toast("Soubor se nepodařilo přečíst")}
+};
+$("paste").onclick=()=>{$("settings").close();showText()};
+$("textok").onclick=async()=>{
+  const t=$("textval");
+  if($("textok").dataset.mode==="load"){const v=t.value;$("textbox").close();offerImport(v);return}
+  try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand("copy")}
+  $("textok").textContent="Zkopírováno ✓";
+};
+$("textclose").onclick=()=>$("textbox").close();
+$("impmerge").onclick=()=>doImport(false);
+$("impreplace").onclick=()=>doImport(true);
+$("impcancel").onclick=()=>{incoming=null;$("impbox").close()};
+$("undo").onclick=()=>{
+  const data=readBackup(read(SAFETY));
+  if(!data)return;
+  applyBackup(data,true);write(SAFETY,null);restart("Vrácen stav před importem");
+};
+
+// ---- skrytá složka aplikace na Google Disku uživatele (jen v aplikaci) ----
+const drive=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins.Drive:null;
+const DRIVE="https://www.googleapis.com/drive/v3/files",WEEK_KEEPS_ALL=7*864e5;
+let driveOn=!!read("minihry-drive"),driveRunning=null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const deviceId=()=>read("minihry-device")||(write("minihry-device",uid()),read("minihry-device")||"x");
+async function driveCall(token,url,opt={}){
+  const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...opt.headers}});
+  if(!r.ok)throw new Error("Drive "+r.status);
+  return r;
+}
+const driveToken=async interactive=>(await drive.token({interactive})).token;
+// jen zálohy Miniher, na cizí soubory se nesahá
+async function driveFiles(token){
+  let files=[],page="";
+  do{
+    const d=await (await driveCall(token,`${DRIVE}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,createdTime,appProperties)${page&&"&pageToken="+encodeURIComponent(page)}`)).json();
+    files=files.concat(d.files||[]);page=d.nextPageToken||"";
+  }while(page);
+  return files.filter(f=>f.appProperties?.app==="minihry").sort((a,b)=>Date.parse(b.createdTime)-Date.parse(a.createdTime));
+}
+// posledních 7 dní zůstává celých, ze starších poslední záloha každého týdne a telefonu
+function outdated(files,now){
+  const seen=new Set();
+  return files.filter(f=>{
+    const d=new Date(f.createdTime);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);
+    const week=d.toDateString()+"|"+(f.appProperties?.device||""),newest=!seen.has(week);
+    seen.add(week);
+    return !newest&&now-Date.parse(f.createdTime)>WEEK_KEEPS_ALL;
+  });
+}
+async function signature(){
+  const d=JSON.parse(makeBackup());delete d.saved;
+  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(d)));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const gzip=async text=>new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+const gunzip=async blob=>new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+async function upload(token,text){
+  const meta={name:`minihry ${new Date().toISOString()}.json.gz`,parents:["appDataFolder"],appProperties:{app:"minihry",device:deviceId()}},line="minihry"+uid()+uid();
+  const body=new Blob([`--${line}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${line}\r\nContent-Type: application/gzip\r\n\r\n`,await gzip(text),`\r\n--${line}--`]);
+  await driveCall(token,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+line},body});
+}
+// force: tlačítko "Zálohovat teď"; false = nebylo co ukládat
+function backupNow(force){
+  if(driveRunning)return driveRunning;
+  return driveRunning=(async()=>{
+    // prázdná (čerstvě nainstalovaná) aplikace se nikdy nezálohuje
+    if(!drive||!hasData())return false;
+    const sig=await signature();
+    if(!force&&sig===read("minihry-drive-sig"))return false;
+    const token=await driveToken(false);
+    await upload(token,makeBackup());
+    write("minihry-drive-sig",sig);write("minihry-drive-time",Date.now());
+    try{for(const f of outdated(await driveFiles(token),Date.now()))await driveCall(token,DRIVE+"/"+f.id,{method:"DELETE"})}catch(e){}
+    return true;
+  })().finally(()=>{driveRunning=null});
+}
+const autoBackup=()=>{if(driveOn)backupNow(false).catch(()=>{})};
+const driveFail=e=>/Drive \d|fetch|network/i.test(e?.message||"")?"Nepodařilo se spojit s Google Diskem. Zkontrolujte internet.":"Přihlášení ke Googlu se nepodařilo.";
+function driveState(text){
+  document.querySelectorAll("[data-drive]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.drive==="on")===driveOn));
+  $("drivenow").hidden=!driveOn;
+  const t=+read("minihry-drive-time");
+  $("drivemsg").textContent=text??(t?"Poslední záloha: "+when(t):"");
+  $("drivemsg").style.fontStyle=text==null?"italic":"";
+}
+const onlyApp=()=>{if(drive)return false;driveState("Záloha na Disk funguje jen v nainstalované aplikaci.");return true};
+document.querySelectorAll("[data-drive]").forEach(b=>b.onclick=async()=>{
+  const on=b.dataset.drive==="on";
+  if(onlyApp()||on===driveOn)return;
+  if(!on){driveOn=false;write("minihry-drive",null);driveState("Zálohování vypnuto. Dřívější zálohy na Disku zůstaly.");return}
+  driveState("Přihlašuji…");
+  try{await driveToken(true)}catch(e){driveState(driveFail(e));return}
+  driveOn=true;write("minihry-drive","1");write("minihry-drive-sig",null);driveState("Zálohuji…");
+  try{driveState(await backupNow(false)?undefined:"Zapnuto. Zatím není co zálohovat.")}catch(e){driveState(driveFail(e))}
+});
+$("drivenow").onclick=async()=>{
+  driveState("Zálohuji…");
+  try{await driveToken(true);driveState(await backupNow(true)?"✅ Zálohováno "+when(Date.now()):"Zatím není co zálohovat.")}catch(e){driveState(driveFail(e))}
+};
+async function showBackups(){
+  if(onlyApp())return;
+  const info=$("driveinfo"),box=$("driveitems");
+  info.textContent="Načítám…";box.replaceChildren();$("drivebox").showModal();
+  try{
+    const token=await driveToken(true),files=await driveFiles(token);
+    info.textContent=files.length?"Vyberte zálohu podle data a času.":"Na Disku zatím žádná záloha není.";
+    box.replaceChildren(...files.map(f=>{
+      const b=document.createElement("button");b.type="button";b.className="big alt";b.textContent=when(f.createdTime);
+      b.onclick=async()=>{
+        info.textContent="Stahuji…";
+        try{
+          const text=await gunzip(await (await driveCall(await driveToken(true),DRIVE+"/"+f.id+"?alt=media")).blob());
+          if(!$("drivebox").open)return;
+          $("drivebox").close();$("settings").close();offerImport(text);
+        }catch(e){info.textContent=driveFail(e)}
+      };
+      return b;
+    }));
+  }catch(e){info.textContent=driveFail(e)}
+}
+$("drivelist").onclick=showBackups;
+$("driveclose").onclick=()=>$("drivebox").close();
+$("drivewipe").onclick=()=>{if(!onlyApp())$("drivedel").showModal()};
+$("drivedelno").onclick=()=>$("drivedel").close();
+$("drivedelyes").onclick=async()=>{
+  $("drivedel").close();driveState("Mažu zálohy…");
+  try{
+    const token=await driveToken(true);
+    for(const f of await driveFiles(token))await driveCall(token,DRIVE+"/"+f.id,{method:"DELETE"});
+    write("minihry-drive-time",null);write("minihry-drive-sig",null);driveState("Všechny zálohy jsou smazané.");
+  }catch(e){driveState(driveFail(e))}
+};
+$("gear").addEventListener("click",()=>{driveState();$("undo").hidden=!read(SAFETY)});
+const bak=$("setbak");
+bak.addEventListener("toggle",()=>{if(bak.open)$("settings").querySelectorAll("details").forEach(d=>{if(d!==bak)d.open=false})});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)autoBackup()});
+window.addEventListener("online",autoBackup);
+setTimeout(autoBackup,4000);
+let note;try{note=sessionStorage.getItem(NOTE);sessionStorage.removeItem(NOTE)}catch(e){}
+if(note)toast(note);
+// nový telefon: v aplikaci nic není, nabídneme zálohy z Disku
+if(drive&&!hasData()){
+  const b=document.createElement("button");b.type="button";b.className="big alt";b.id="restore";b.textContent="Obnovit ze zálohy";
+  b.style.cssText="max-width:320px;margin:16px auto";b.onclick=showBackups;$("grid").after(b);
+  document.addEventListener("click",()=>{if(hasData())b.remove()});
+}
+})();
+</script>
+<script>
 // tlačítko Zpět na telefonu (jen v aplikaci)
 (() => {
-  const BACK = {quit:"quitno", news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", sure:"sure-no", paused:"paused-go", ocombos:"ocombosx", jreset:"jresetno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
+  const BACK = {quit:"quitno", drivedel:"drivedelno", drivebox:"driveclose", textbox:"textclose", impbox:"impcancel", news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", sure:"sure-no", paused:"paused-go", ocombos:"ocombosx", jreset:"jresetno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
   const app = window.Capacitor?.Plugins?.App;
   window.phoneBack = () => {
     const open = Object.keys(BACK).find(id => document.getElementById(id)?.open);
