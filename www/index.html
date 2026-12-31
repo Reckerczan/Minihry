@@ -311,6 +311,9 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 #kd-reload{min-width:116px;padding:8px 14px 7px;border:0;border-radius:14px;background:linear-gradient(#ffc060,#f08c1f);color:#2a1500;font-weight:800;font-size:17px;box-shadow:0 5px 0 #a95c0c,0 8px 14px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s,box-shadow .08s}
 #kd-reload small{display:block;font-size:12px;font-weight:600}
 #kd-reload.down{transform:translateY(4px);box-shadow:0 1px 0 #a95c0c,inset 0 3px 8px rgba(0,0,0,.3)}
+/* podržení prstu nevyvolá výběr ani nabídku úprav textu; jen e-mail v nápovědě jde zkopírovat */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#help a[href^="mailto:"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style>
 </head>
 <body>
@@ -697,6 +700,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.45", d:"31.12.2026", t:"Podržení prstu už nevyvolá výběr textu ani nabídku úprav."},
   {v:"1.44", d:"31.12.2026", t:"Tlačítko zpět v hlavní nabídce se nejdřív zeptá, jestli aplikaci ukončit."},
   {v:"1.43", d:"31.12.2026", t:"V Nastavení přibyla Hlasitost v 10 krocích pro hudbu i zvuky, s ukázkou klasické hudby."},
   {v:"1.42", d:"31.12.2026", t:"Přidána hra Lov na kachny: 5 levelů po 60 vteřinách, kachny, husy a malí ptáci, zvuky a hudba."},
@@ -4262,6 +4266,9 @@ for(const [id,text] of Object.entries(HELP)){
 }
 document.getElementById("gh-close").onclick=()=>dlg.close();
 })();
+</script>
+<script>
+document.addEventListener("contextmenu",e=>{if(!e.target.closest('#help a[href^="mailto:"]'))e.preventDefault()});
 </script>
 <script>
 // ---- nastavení: hlasitost ----
