@@ -24,6 +24,10 @@ button{font:inherit;cursor:pointer;border:0}
 #settings .two{display:flex;gap:8px}
 #settings .two .opt{text-align:center}
 #settings details{margin-bottom:8px}
+#setback{display:none}
+#settings:has(details[open])>h2,#settings:has(details[open]) details:not([open]),#settings:has(details[open]) #setclose{display:none}
+#settings:has(details[open]) #setback{display:block}
+#settings details[open]>summary{border-color:transparent;text-align:center;font-size:22px}
 #setvol p{text-align:center}
 #vol-stage{position:relative;height:76px;margin-top:8px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1b1f5e,#6a2f86 55%,#d9745c)}
 #vol-stage span{position:absolute;bottom:-34px;color:#ffe9a8;font-size:28px;text-shadow:0 0 8px rgba(255,220,140,.8);animation:volnote 4.2s linear infinite}
@@ -690,6 +694,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <p id="drivemsg" role="status"></p>
 </div></details>
 <button class="big alt" id="setclose">Hotovo</button>
+<button type="button" class="big alt" id="setback">Zpět</button>
 </dialog>
 <dialog id="drivebox"><h2>Zálohy na Google Disku</h2><p id="driveinfo"></p>
 <div id="driveitems" style="max-height:45vh;overflow:auto"></div>
@@ -734,6 +739,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.49", d:"31.12.2026", t:"V Nastavení se po výběru volby ukáže jen ta jedna, s tlačítkem Zpět."},
   {v:"1.48", d:"31.12.2026", t:"Záloha v Nastavení: export, import ze souboru nebo textu, návrat před import a automatická záloha na Google Disk."},
   {v:"1.47", d:"31.12.2026", t:"Člověče, nezlob se! má zvuky (bez hudby) a název nahoře na jednom řádku."},
   {v:"1.46", d:"31.12.2026", t:"Drobné úpravy hry Člověče, nezlob se!"},
@@ -4398,6 +4404,7 @@ paint();
   document.querySelectorAll("[data-notify]").forEach(b => b.onclick = () => setNotify(b.dataset.notify === "on"));
   $("gear").onclick = () => { $("updmsg").textContent = ""; document.querySelectorAll("#settings details").forEach(d => d.open = false); $("settings").showModal(); };
   $("setclose").onclick = () => $("settings").close();
+  $("setback").onclick = () => document.querySelectorAll("#settings details").forEach(d => d.open = false);
   $("updnever").onclick = () => { setNotify(false); $("update").close(); $("noupd").showModal(); };
   $("noupdok").onclick = () => $("noupd").close();
   // adresa mimo aplikaci se otevře v prohlížeči telefonu
