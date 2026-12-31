@@ -141,6 +141,11 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #j-panel[hidden]{display:none}
 #j-panel .box{pointer-events:auto;width:100%;background:var(--card);border-radius:18px;padding:16px;text-align:center}
 #j-panel h2{margin-bottom:6px}
+#j-cars{display:flex;gap:8px;margin-bottom:10px}#j-cars[hidden]{display:none}
+#j-cars button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border:2px solid var(--line);border-radius:12px;background:none;color:var(--text);font:inherit}
+#j-cars button[aria-pressed="true"]{border-color:#e8a500;background:#ffd75e33}
+#j-cars button:disabled{opacity:.45}
+#j-cars img{width:64px;height:54px}#j-cars span{font-size:12px}
 #j-panel p{margin-bottom:8px}
 #dum .body{display:flex;flex-direction:column;gap:10px;align-items:center;overflow:auto}
 #dum svg.d{width:100%;max-width:420px;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -467,18 +472,19 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="j-panel"><div class="box">
 <h2 id="j-title"></h2>
 <p id="j-info"></p>
+<div id="j-cars"></div>
 <p id="j-stats"></p>
 <button class="big" id="j-cont" hidden>Pokračovat ve hře</button>
 <button class="big" id="j-start">Hrát</button>
 <div id="j-again" hidden></div>
-<button class="big alt" id="j-reset">Vymazat rekord</button>
+<button class="big alt" id="j-reset">Vymazat rekordy</button>
 </div></div></div>
 </div>
 <dialog id="jreset">
-<h2>Vymazat rekord?</h2>
-<p>Chcete vymazat i celkovou ujetou vzdálenost?</p>
-<button class="big" id="jresetbest">Vymazat jen rekord</button>
-<button class="big" id="jresetall">Vymazat rekord i vzdálenost</button>
+<h2>Vymazat rekordy?</h2>
+<p>Nebo začít úplně od začátku, jen s buginou?</p>
+<button class="big" id="jresetbest">Vymazat jen rekordy</button>
+<button class="big" id="jresetall">Začít od začátku</button>
 <button class="big alt" id="jresetno">Zrušit</button>
 </dialog>
 <div id="dum" class="screen" hidden>
@@ -743,6 +749,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.52", d:"31.12.2026", t:"Bláznivá jízda: tři vozy (bugina, auto a sporťák), cíl na 6500 m a odemykání dalších vozů."},
   {v:"1.51", d:"31.12.2026", t:"Lov na kachny: malí ptáci letí bokem ve směru letu a v posledním levelu všichni létají o třetinu rychleji."},
   {v:"1.50", d:"31.12.2026", t:"Ve hře Automat byl přidán mezi výhry citrón."},
   {v:"1.49", d:"31.12.2026", t:"V Nastavení se po výběru volby ukáže jen ta jedna, s tlačítkem Zpět."},
@@ -1996,7 +2003,10 @@ window.pinball = { state: () => ({state, score, balls, ...ball, lane: inLane()})
 </script>
 <script>
 (() => {
-let raf=0, best=load("minihry.jizda.best"), total=load("minihry.jizda.total"), counted=0;
+// best = rekordy jednotlivých aut; "jizda.best" patří sporťáku (jede 200 jako dřívější hra)
+const BESTS=["minihry.jizda.best1","minihry.jizda.best2","minihry.jizda.best"];
+let raf=0, bests=BESTS.map(load), total=load("minihry.jizda.total"), counted=0;
+let unlocked=Math.min(3,Math.max(1,load("minihry.jizda.unlocked"))), car=Math.min(unlocked-1,load("minihry.jizda.auto"));
 const $j=id=>document.getElementById("j-"+id);
 /* převzato z Nákupních seznamů; uvnitř platí $() s předponou j- */
 {
@@ -2026,6 +2036,38 @@ function drawBuggy(c){
   for(const x of[-27,-9,9,27])dot("#fff6b0",x,-150,7);
   line("#d0d4dc",2,[[52,-72],[66,-168]]);shape(c,"#ff3b81",[[66,-168],[92,-160],[64,-150]]);
 }
+/* ---- obyčejné auto a sporťák zezadu, stejná šířka jako bugina ---- */
+function drawSedan(c){
+  c.fillStyle="#0005";c.beginPath();c.ellipse(0,0,104,9,0,0,7);c.fill();
+  both(s=>rect(c,"#14161d",s*72-20,-40,40,40,9));
+  shape(c,"#2f6fd6",[[-74,-74],[-54,-132,0,-132],[54,-132,74,-74]]);shape(c,"#1b2636",[[-60,-80],[-45,-119,0,-119],[45,-119,60,-80]]);
+  shape(c,"#ffffff30",[[-46,-86],[-30,-114],[-8,-114],[-28,-86]]);
+  rect(c,"#2f6fd6",-94,-82,188,56,18);rect(c,"#1f4f9e",-90,-40,180,18,7);
+  both(s=>{shape(c,"#2f6fd6",[[s*72,-86],[s*100,-90],[s*101,-80],[s*76,-76]]);rect(c,"#e8170f",s*64-22,-70,44,17,5);rect(c,"#ff9a1f",s*64+(s>0?6:-18),-70,12,17,3)});
+  rect(c,"#fff",-30,-62,60,16,3);c.fillStyle="#14161d";c.font="bold 10px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("MINI 15",0,-54,54);
+  rect(c,"#aeb4c0",40,-24,20,8,4);
+}
+function drawSport(c){
+  c.fillStyle="#0006";c.beginPath();c.ellipse(0,0,114,9,0,0,7);c.fill();
+  both(s=>rect(c,"#101115",s*80-27,-42,54,42,9));
+  shape(c,"#e0141c",[[-64,-66],[-40,-106,0,-106],[40,-106,64,-66]]);shape(c,"#10151f",[[-50,-70],[-32,-97,0,-97],[32,-97,50,-70]]);
+  shape(c,"#e0141c",[[-106,-30],[-102,-62],[-76,-74],[76,-74],[102,-62],[106,-30]]);
+  rect(c,"#14161d",-100,-36,200,16,6);for(let x=-36;x<=36;x+=18)rect(c,"#3a3f4b",x-3,-34,6,14,2);
+  both(s=>{rect(c,"#14161d",s*56-4,-96,8,26,2);rect(c,"#ff453a",s*62-30,-62,60,9,4);rect(c,"#aeb4c0",s*62-10,-31,20,11,5);rect(c,"#14161d",s*62-6,-29,12,7,3)});
+  rect(c,"#b50d14",-108,-106,216,12,5);rect(c,"#fff",-24,-58,48,14,3);
+  c.fillStyle="#14161d";c.font="bold 9px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("MINI 1",0,-51,44);
+}
+const CARS=[{name:"Bugina",max:120,goal:6500,draw:drawBuggy},{name:"Auto",max:150,goal:6500,draw:drawSedan},{name:"Sporťák",max:200,goal:0,draw:drawSport}];
+const carImage=draw=>{const k=document.createElement("canvas");k.width=240;k.height=200;const x=k.getContext("2d");x.translate(120,185);x.scale(1.05,1.05);draw(x);return k.toDataURL()};
+const carImages=CARS.map(v=>carImage(v.draw));
+function pickCars(){
+  $("cars").replaceChildren(...CARS.map((v,i)=>{
+    const b=document.createElement("button"),open=i<unlocked;b.type="button";b.disabled=!open;b.setAttribute("aria-pressed",i===car);
+    b.innerHTML='<img alt="" src="'+carImages[i]+'"><b>'+(open?"":"🔒 ")+v.name+'</b><span>max '+v.max+' km/h</span>';
+    b.onclick=()=>{car=i;save("minihry.jizda.auto",car);pickCars();stats();if(state==="over"){$("start").textContent="Jet znovu"}};
+    return b;
+  }));
+}
 /* ---- the world: distances in metres, three lanes ---- */
 const LANE=2.3,ROAD=3.6,CAR_Z=5,CAM_H=4,FAR=130;
 const canvas=$("road"),ctx=canvas.getContext("2d");
@@ -2054,7 +2096,7 @@ function addRow(z){
 }
 function update(dt){
   // from 50 km/h to 200 km/h in about 74 seconds
-  speed=Math.min(200/3.6,speed+.56*dt);const step=speed*dt;dist+=step;
+  speed=Math.min(CARS[car].max/3.6,speed+.56*dt);const step=speed*dt;dist+=step;
   const goal=lane*LANE,move=Math.max(-11*dt,Math.min(11*dt,goal-x));x+=move;
   tilt+=((goal-x)*.045-tilt)*Math.min(1,dt*12);
   curveLeft-=dt;if(curveLeft<0){curveLeft=3+Math.random()*4;curveGoal=Math.random()<.3?0:(Math.random()*2-1)}
@@ -2067,20 +2109,36 @@ function update(dt){
   if(nextRow<=0){addRow(FAR);const hard=dist>2000;const tight=.15*Math.max(0,Math.min(1,(dist-6000)/2000));nextRow=Math.max(20,speed*(hard?.62-tight:1.15))+Math.random()*(hard?3:8)}
   if(things.some(t=>t.z<CAR_Z+1.1&&t.z+step>CAR_Z-1.1&&Math.abs(t.lane*LANE-x)<1.45))crash();
   things=things.filter(t=>t.z>2.4);
+  if(state==="run"&&CARS[car].goal&&dist>=CARS[car].goal)finish();
 }
 // adds the metres of the current ride that are not counted yet
 function bank(){const m=Math.floor(dist||0);if(m>counted){total+=m-counted;counted=m;save("minihry.jizda.total",total)}}
-function stats(){const f=n=>n.toLocaleString("cs-CZ");$("stats").textContent="Rekord: "+f(best)+" m · Celkem najeto: "+f(total)+" m";$("reset").disabled=!best&&!total}
-function crash(){
+function stats(){const f=n=>n.toLocaleString("cs-CZ");$("stats").textContent="Rekord ("+CARS[car].name+"): "+f(bests[car])+" m · Celkem najeto: "+f(total)+" m";$("reset").disabled=!bests.some(Boolean)&&!total&&unlocked===1}
+// konec jízdy nárazem i v cíli
+function end(m){
   bank();
-  state="over";endedAt=performance.now();pauseIcon();Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";navigator.vibrate?.(150);
-  const m=Math.floor(dist),record=m>best;if(record){best=m;save("minihry.jizda.best",best)}
-  $("title").textContent=record?"🏆 Nový rekord!":"Náraz!";$("panel").classList.add("done");if(record)confetti();
-  $("info").textContent="Ujeto "+m+" m · rekord "+best+" m";
-  $("start").textContent="Jet znovu";$("again").hidden=false;stats();
-  setTimeout(()=>{if(state==="over")$("panel").hidden=false},500);
+  state="over";endedAt=performance.now();pauseIcon();Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";
+  const record=m>bests[car];if(record){bests[car]=m;save(BESTS[car],m)}
+  $("panel").classList.add("done");$("start").textContent="Jet znovu";$("again").hidden=false;$("cars").hidden=false;
+  return record;
 }
-
+function panel(){pickCars();stats();setTimeout(()=>{if(state==="over")$("panel").hidden=false},500)}
+function crash(){
+  navigator.vibrate?.(150);
+  const m=Math.floor(dist),record=end(m);
+  $("title").textContent=record?"🏆 Nový rekord!":"Náraz!";if(record)confetti();
+  $("info").textContent="Ujeto "+m+" m · rekord "+bests[car]+" m"+(CARS[car].goal?" · cíl "+CARS[car].goal+" m":"");
+  panel();
+}
+function finish(){
+  const goal=CARS[car].goal;end(goal);
+  const next=car+1,fresh=next>=unlocked;
+  $("title").textContent="🏁 Cíl!";confetti();
+  if(fresh){unlocked=next+1;save("minihry.jizda.unlocked",unlocked)}
+  $("info").textContent=fresh?"Odemkl se nový vůz: "+CARS[next].name+" (max "+CARS[next].max+" km/h).":"Dojel jsi celých "+goal+" m.";
+  if(fresh){car=next;save("minihry.jizda.auto",car);$("start").textContent="Vyzkoušet"}
+  panel();
+}
 function quad(color,a,b,wa,wb){shape(ctx,color,[[a.x-wa*a.s,a.y],[a.x+wa*a.s,a.y],[b.x+wb*b.s,b.y],[b.x-wb*b.s,b.y]])}
 function drawRoad(){
   const sky=ctx.createLinearGradient(0,0,0,HOR);sky.addColorStop(0,"#2b3a75");sky.addColorStop(1,"#f29a6b");
@@ -2123,14 +2181,18 @@ function drawThing(t){
 }
 function draw(){
   drawRoad();
+  const goal=CARS[car].goal,gz=goal?CAR_Z+goal-dist:0;
+  if(goal&&state!=="menu"&&gz<FAR&&gz>3)for(let row=0;row<2;row++)for(let i=0;i<10;i++){
+    const l=-ROAD+ROAD*(i+.5)/5;quad((i+row)%2?"#111":"#fff",at(l,gz+row*1.2),at(l,gz+(row+1)*1.2),ROAD/10,ROAD/10);
+  }
   const far=things.slice().sort((a,b)=>b.z-a.z);
   far.filter(t=>t.z>=CAR_Z).forEach(drawThing);
   const p=at(x,CAR_Z),k=1.85*p.s/200;
-  ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.rotate(tilt);drawBuggy(ctx);ctx.restore();
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.rotate(tilt);CARS[car].draw(ctx);ctx.restore();
   far.filter(t=>t.z<CAR_Z).forEach(drawThing);
   if(state!=="menu"){
     // the record speed follows from the distance, as the car always speeds up the same way
-    const top=Math.min(200,Math.round(3.6*Math.sqrt((50/3.6)**2+2*.56*best)));
+    const best=bests[car],top=Math.min(CARS[car].max,Math.round(3.6*Math.sqrt((50/3.6)**2+2*.56*best)));
     ctx.fillStyle="#0007";ctx.beginPath();ctx.roundRect(12,10,W-24,60,14);ctx.fill();
     ctx.textBaseline="middle";
     const row=(y,color,m,v)=>{
@@ -2142,6 +2204,8 @@ function draw(){
     row(53,"#fff",Math.floor(dist),Math.round(speed*3.6));
     ctx.textAlign="left";ctx.fillStyle="#ffd75e";ctx.fillText("Rekord",24,27);
     ctx.fillStyle="#fff";ctx.fillText("Teď",24,53);
+    // proužek ukazuje, kolik zbývá do cíle
+    if(goal){ctx.fillStyle="#ffffff30";ctx.fillRect(24,64,W-48,3);ctx.fillStyle="#ffd75e";ctx.fillRect(24,64,(W-48)*Math.min(1,dist/goal),3)}
   }
 }
 function frame(now){
@@ -2155,25 +2219,25 @@ const screen=document.getElementById("jizda");
 const steer=d=>{if(state==="run")lane=Math.max(-1,Math.min(1,lane+d))};
 canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1)});
 addEventListener("keydown",e=>{if(screen.hidden)return;if(e.key==="ArrowLeft")steer(-1);if(e.key==="ArrowRight")steer(1)});
-const menu=()=>{reset();state="menu";$("panel").classList.remove("done");const has=!!Hub.get("jizda");$("cont").hidden=!has;$("start").className=has?"big alt":"big";$("title").textContent="Připraveni?";pauseIcon();$("info").textContent="Vyhýbejte se překážkám. Ťukněte vlevo nebo vpravo a bugina přejede o pruh.";$("again").hidden=true;$("start").textContent=has?"Nová jízda":"Hrát";$("panel").hidden=false;stats()};
+const menu=()=>{reset();state="menu";$("panel").classList.remove("done");const has=!!Hub.get("jizda");$("cont").hidden=!has;$("start").className=has?"big alt":"big";$("title").textContent="Připraveni?";pauseIcon();$("info").textContent="Ťukněte vlevo nebo vpravo. Dojeďte do cíle na 6500 m a odemkne se další vůz.";$("again").hidden=true;$("cars").hidden=false;pickCars();$("start").textContent=has?"Nová jízda":"Hrát";$("panel").hidden=false;stats()};
 const go=()=>{state="run";$("panel").hidden=true;$("panel").classList.remove("done");pauseIcon()};
 const fresh=()=>{Hub.set("jizda",null);reset();go()};
 $("start").onclick=()=>{if(performance.now()-endedAt<700)return;if(state==="pause")return go();if(state==="menu"&&Hub.get("jizda"))return Hub.ask("Začít znovu?","Rozjetá jízda se smaže.","Začít znovu",fresh);fresh()};
-$("cont").onclick=()=>{const d=Hub.get("jizda");if(!d)return;reset();({lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}=d);pause()};
+$("cont").onclick=()=>{const d=Hub.get("jizda");if(!d)return;reset();({lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}=d);car=d.car??2;pause()};
 function pauseIcon(){const b=document.getElementById("jpause");b.hidden=state!=="run"&&state!=="pause";b.setAttribute("aria-label",state==="pause"?"Pokračovat":"Pauza");b.title=b.getAttribute("aria-label");
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(state==="pause"?'<path d="M7 4l13 8-13 8z"/>':'<path d="M8 5v14M16 5v14"/>')+'</svg>'}
 document.getElementById("jpause").onclick=()=>{if(state==="run")pause();else if(state==="pause")go()};
 Hub.add("jizda",{screen:document.getElementById("jizda"),snap(){
   if(state==="over")return null;if(state!=="run"&&state!=="pause")return;
-  return{lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}}});
+  return{car,lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}}});
 // odchod z aplikace nesmí po návratu skončit nárazem
 screen.addEventListener("help",()=>{if(state==="run")pause()});
-const pause=()=>{bank();state="pause";$("title").textContent="Pauza";$("info").textContent="";$("start").textContent="Pokračovat";$("again").hidden=true;$("cont").hidden=true;$("start").className="big";$("panel").hidden=false;pauseIcon();stats()};
+const pause=()=>{bank();state="pause";$("title").textContent="Pauza";$("info").textContent="";$("start").textContent="Pokračovat";$("again").hidden=true;$("cars").hidden=true;$("cont").hidden=true;$("start").className="big";$("panel").hidden=false;pauseIcon();stats()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run"&&!screen.hidden)pause()});
 addEventListener("resize",()=>{if(!screen.hidden)size()});
 const leave=()=>{bank();cancelAnimationFrame(raf);state="menu";screen.hidden=true;document.getElementById("app").hidden=false};
 document.getElementById("jback").onclick=()=>{if(state==="menu")return leave();bank();menu()};
-const wipe=document.getElementById("jreset"),clear=all=>{Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";if(state==="menu")$("start").textContent="Hrát";best=0;save("minihry.jizda.best",0);if(all){total=0;save("minihry.jizda.total",0)}stats();wipe.close()};
+const wipe=document.getElementById("jreset"),clear=all=>{Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";if(state==="menu")$("start").textContent="Hrát";bests=[0,0,0];BESTS.forEach(k=>save(k,0));if(all){total=0;unlocked=1;car=0;["total","unlocked","auto"].forEach(k=>save("minihry.jizda."+k,0))}pickCars();stats();wipe.close()};
 $("reset").onclick=()=>wipe.showModal();
 document.getElementById("jresetbest").onclick=()=>clear(false);
 document.getElementById("jresetall").onclick=()=>clear(true);
@@ -2187,7 +2251,7 @@ const icon=document.createElement("canvas");icon.width=240;icon.height=200;
 const ic=icon.getContext("2d");ic.translate(120,185);ic.scale(1.05,1.05);drawBuggy(ic);
 tile.lastChild.innerHTML='<image width="100" height="70" href="'+icon.toDataURL()+'"/>';
 tile.onclick=()=>{document.getElementById("app").hidden=true;screen.hidden=false;size();menu();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)};
-window.jizda={state:()=>({state,dist,lane,best})};
+window.jizda={state:()=>({state,dist,lane,best:bests[car],car,unlocked})};
 }
 })();
 </script>
@@ -4308,7 +4372,7 @@ const HELP={
  "cihly": "Posouvejte destičku prstem doleva a doprava a odrážejte kuličku do cihliček. Klepnutím kuličku vystřelíte. Po sestřelení všech cihliček přijde další kolo. Máte 3 životy. Obtížnost určuje počáteční rychlost kuličky a každá má vlastní rekord.",
  "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Po odchodu ze hry vám body zůstanou.",
  "pinball": "Držte prst na hrací ploše a puštěním vystřelte kuličku. Klepnutím nebo podržením levé a pravé poloviny plochy ovládáte pálky. Máte 3 kuličky.",
- "jizda": "Vyhýbejte se překážkám ťuknutím vlevo nebo vpravo, bugina přejede o pruh. Rychlost postupně roste až na 200 km/h. Ukládá se rekord i celková ujetá vzdálenost.",
+ "jizda": "Vyhýbejte se překážkám ťuknutím vlevo nebo vpravo. Rychlost postupně roste. Bugina jede nejvýš 120 km/h; dojeďte s ní do cíle na 6500 m a odemkne se auto (150 km/h). Když dojedete do cíle i s ním, odemkne se sporťák (200 km/h), který cíl nemá. Ukládá se rekord každého vozu i celková ujetá vzdálenost.",
  "dum": "Ťukáním otáčejte dílky a doveďte kabel od pojistek k žárovce. Potom v rozvodné skříni zapojte vodiče podle lístku od elektrikáře.",
  "poker": "Hrajete proti protihráči, oba začínáte s 200 body a do banku vkládáte 5 bodů. Po prvním kole sázek ťuknutím vyberte karty k výměně (až všech 5), pak následuje druhé kolo sázek a ukázání karet. Zápas vyhrává ten, kdo obere soupeře o všechny body. Hraje se jen o body.",
  "sachy": "Hrajte proti počítači (začátečník, pokročilý, expert) nebo proti kamarádovi na jednom telefonu. Ťukněte na figurku a potom na zvýrazněné pole. Platí běžná pravidla včetně rošády, braní mimochodem a proměny pěšce.",
@@ -4448,7 +4512,7 @@ const write=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const SAFETY="minihry-pojistka",NOTE="minihry-msg";
 const isKey=k=>/^minihry\.[a-z0-9._-]{1,40}$/i.test(k);
 const isSave=k=>k.startsWith("minihry.save."),isTally=k=>k.startsWith("minihry.vysledky.");
-const isLook=k=>/^minihry\.(hlasitost|hudba|zvuky|volba\..+|cihly\.obtiznost)$/.test(k);
+const isLook=k=>/^minihry\.(hlasitost|hudba|zvuky|volba\..+|cihly\.obtiznost|jizda\.auto)$/.test(k);
 const lowerWins=k=>/^minihry\.(pexeso\.best\d|sudoku\.\d)$/.test(k);
 const keys=()=>{try{return Object.keys(localStorage).filter(isKey).sort()}catch(e){return []}};
 const hasData=()=>keys().some(k=>!isLook(k)&&read(k)!=="0"&&read(k)!=="{}");
