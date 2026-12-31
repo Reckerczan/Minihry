@@ -78,10 +78,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 .card.free{background:none;border:2px dashed var(--line);color:var(--text)}
 .card svg{width:88%;height:88%}
 .tile.long{font-size:19px;line-height:1.15;white-space:pre-line}
-#ludo h1{font-size:22px}
 #lboard svg{display:block;width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 232px);margin:0 auto}
-#ludo h1{font-size:clamp(11px,calc((100vw - 208px)/9.6),20px);white-space:nowrap}
-#ludo header.bar{gap:6px}
 #ludo .icons{gap:4px}#ludo .icons button{width:38px;height:38px}
 #lturn{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.3;height:2.6em;margin-bottom:8px;overflow:hidden}
 #ldie{display:block;margin:10px auto 0;width:84px;height:84px;border-radius:18px;background:#fff;border:5px solid #999;padding:4px}
@@ -106,6 +103,13 @@ dialog p{margin-bottom:10px;line-height:1.45}
 .icons button.off{opacity:.55}
 .icons button.ghelp{font-size:20px;font-weight:700}
 .bar h1{min-width:0}
+/* název hry vždy jen mezi šipkou a ikonami: nejvýš dva řádky, velikost dopočítá skript */
+header.bar{height:66px;padding:6px 12px;gap:8px}
+header.bar>button{flex:none}
+header.bar>.icons{flex:none}
+/* při čtyřech ikonách jsou o něco menší, aby zbylo místo na název */
+header.bar .icons:has(>:nth-child(4)){gap:4px}header.bar .icons:has(>:nth-child(4))>button{width:38px;height:38px}
+header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:normal;word-break:keep-all;hyphens:none}
 .icons svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card:not(.up):not(.free){background:#fff var(--back) center/100% 100% no-repeat;border:1px solid #c9ccd6;color:transparent}
 #lsetup h3{margin:12px 0 8px}
@@ -153,7 +157,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #dum svg#d-house{max-height:125px}
 #poker .body{display:flex;flex-direction:column;gap:8px;align-items:center;overflow:auto}
 #poker [hidden]{display:none}
-#poker h1{font-size:1.2rem}
+
 #o-table{width:100%;max-width:460px;background:radial-gradient(circle at 50% 45%,#1f8a55,#0f5a36);color:#fff;border:6px solid #6b4423;border-radius:26px;padding:10px 6px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .o-hand{display:flex;gap:4px;justify-content:center;min-height:92px}
 .o-hand button{flex:0 1 72px;min-width:0;background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}
@@ -241,7 +245,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #y-field{width:100%;max-width:min(420px,calc((100vh - var(--sat) - var(--sab) - 352px)*15/19));min-width:200px;height:auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
 #y-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;flex-shrink:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #y-pad button{height:82px;border-radius:18px;border:2px solid #1d6fdc;background:var(--card);color:var(--text);font-size:34px;touch-action:none}
-#mys .bar h1{font-size:1.2rem}
+
 #y-pad button:active{background:#1d6fdc;color:#fff}
 #banner{position:fixed;transform:translate(-50%,-50%);width:min(330px,88vw);box-sizing:border-box;background:#14213de8;color:#fff;border-radius:20px;padding:14px;text-align:center;pointer-events:none;z-index:40}
 #banner .b-icon{font-size:32px}
@@ -295,7 +299,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 #kd-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #kachny>header{position:relative;z-index:2;pointer-events:none}
 #kachny>header button{pointer-events:auto;background:var(--card);color:#fff;border-color:var(--line)}
-#kachny>header h1{font-size:19px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
+#kachny>header h1{text-shadow:0 1px 3px #000,0 0 6px #000}
 #kachny>header .icons{gap:4px}#kachny>header .icons button{width:38px;height:38px}
 #kachny>.body{position:relative;z-index:1;pointer-events:none;display:flex;flex-direction:column}
 #kachny .body button,#kd-menu{pointer-events:auto}
@@ -4681,6 +4685,29 @@ if(drive&&!hasData()){
   b.style.cssText="max-width:320px;margin:16px auto";b.onclick=showBackups;$("grid").after(b);
   document.addEventListener("click",()=>{if(hasData())b.remove()});
 }
+})();
+</script>
+<script>
+// název hry se přizpůsobí místu v hlavičce (platí i pro nové hry)
+(() => {
+  const fit = bar => {
+    const h = bar.querySelector("h1");
+    if (!h || !bar.clientWidth) return;
+    for (let size = 24; size >= 9; size -= .5) {
+      h.style.setProperty("font-size", size + "px", "important");
+      if (h.scrollWidth <= h.clientWidth && h.offsetHeight <= size * 2.2 + 1) break;
+    }
+  };
+  const ro = new ResizeObserver(list => list.forEach(x => fit(x.target.closest("header.bar"))));
+  document.querySelectorAll("header.bar").forEach(bar => {
+    const h = bar.querySelector("h1");
+    h.textContent = h.textContent.replace(/-/g, "\u2011");
+    ro.observe(bar);
+    const icons = bar.querySelector(".icons");
+    if (icons) ro.observe(icons);
+    new MutationObserver(() => fit(bar)).observe(h, {childList: true, characterData: true, subtree: true});
+  });
+  document.fonts?.ready.then(() => document.querySelectorAll("header.bar").forEach(fit));
 })();
 </script>
 <script>
