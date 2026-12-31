@@ -743,6 +743,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.51", d:"31.12.2026", t:"Lov na kachny: malí ptáci letí bokem ve směru letu a v posledním levelu všichni létají o třetinu rychleji."},
   {v:"1.50", d:"31.12.2026", t:"Ve hře Automat byl přidán mezi výhry citrón."},
   {v:"1.49", d:"31.12.2026", t:"V Nastavení se po výběru volby ukáže jen ta jedna, s tlačítkem Zpět."},
   {v:"1.48", d:"31.12.2026", t:"Záloha v Nastavení: export, import ze souboru nebo textu, návrat před import a automatická záloha na Google Disk."},
@@ -4058,7 +4059,7 @@ window.bublinky={points,set:f=>{f(G);draw()},state:()=>G&&{score:G.score,level:G
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("kachny"), cv=q("kd-cv"), c=cv.getContext("2d");
 const LEVELS=5, TIME=60, MAG=10, COST=5, BEST="minihry.kachny.best";
-const SIZE=[1,.87,.75,.65,.56], SPEED=[1,1.07,1.14,1.21,1.28];
+const SIZE=[1,.87,.75,.65,.56], SPEED=[1,1.07,1.14,1.21,1.71];
 const KIND={duck:{pts:1,r:30},bird:{pts:-1,r:19},goose:{pts:5,r:40}};
 const SONG={beat:.19, wave:"sawtooth", vol:.035, len:1.5, tune:[12,null,12,15,19,null,18,null, 17,null,17,20,24,null,23,null, 12,null,12,15,19,22,21,19, 20,null,17,null,16,null,11,null], bass:[-24,-28,-24,-29]};
 let G=null, W=390, H=700, D=1, back=null, front=null, targets=[], fx=[], clouds=[], aim=-.35, flash=0, raf=0, last=0, spawnIn=0, quackIn=2, loaded=0;
@@ -4126,8 +4127,14 @@ function sprite(t){
     c.lineCap="round";path("M22 0C36 -2 40 -18 52 -20",null,"#f4f5f7",9);ell(53,-21,7.5,7.5,"#f4f5f7");path("M59 -23L71 -18L59 -16Z","#ff8a1f");ell(55,-23,1.6,1.6,"#111");
     wing(flap,"#dfe3e8","#8d949c",["M20 -40C13 -38 8 -35 4 -31L17 -27Z","#4d545c"]);
   }else{
-    c.scale(1,.55+.45*Math.abs(flap));
-    path("M-20 -12Q-8 -14 0 -2Q8 -14 20 -12Q10 -6 4 5L8 12L0 8L-8 12L-4 5Q-10 -6 -20 -12Z","#d23b44","#4a1015");path("M-3 0Q0 -7 3 0Z","#fff");
+    // pták z boku, zobákem ve směru letu
+    path("M-10 0L-30 -9L-23 1L-30 10L-10 5Z","#a82832","#4a1015");
+    path("M-15 1C-12 -9 2 -10 11 -6C14 -12 26 -11 25 -2C24 7 10 11 -1 10C-8 9 -13 6 -15 1Z","#d23b44","#4a1015");
+    path("M-6 6C2 11 14 9 20 3C12 5 2 5 -6 6Z","#fbe3d6");
+    path("M24 -6L35 -2L24 1Z","#ffb31a","#4a1015",1);
+    ell(18,-5,2.6,2.6,"#fff");ell(18.8,-5,1.5,1.5,"#111");
+    c.save();c.translate(1,-2);c.scale(1,Math.abs(flap)<.2?.2:flap);
+    path("M-8 0C-10 -14 -8 -22 -18 -28C-2 -27 8 -14 8 0Z","#e4545c","#4a1015");c.restore();
   }
   c.restore();
 }
