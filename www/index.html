@@ -23,6 +23,20 @@ button{font:inherit;cursor:pointer;border:0}
 #settings p{margin:10px 0 4px}
 #settings .two{display:flex;gap:8px}
 #settings .two .opt{text-align:center}
+#settings details{margin-bottom:8px}
+#setvol p{text-align:center}
+#vol-stage{position:relative;height:76px;margin-top:8px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1b1f5e,#6a2f86 55%,#d9745c)}
+#vol-stage span{position:absolute;bottom:-34px;color:#ffe9a8;font-size:28px;text-shadow:0 0 8px rgba(255,220,140,.8);animation:volnote 4.2s linear infinite}
+#vol-stage span:nth-child(1){left:8%}#vol-stage span:nth-child(2){left:28%;animation-delay:1.3s;font-size:34px}#vol-stage span:nth-child(3){left:48%;animation-delay:2.6s}#vol-stage span:nth-child(4){left:68%;animation-delay:.6s;font-size:32px}#vol-stage span:nth-child(5){left:86%;animation-delay:3.2s}
+@keyframes volnote{0%{transform:translate(0,0) rotate(-10deg);opacity:0}20%{opacity:1}50%{transform:translate(10px,-55px) rotate(10deg)}100%{transform:translate(-4px,-115px) rotate(-8deg);opacity:0}}
+#vol-bars{display:flex;align-items:flex-end;gap:4px;height:92px}
+#vol-bars button{flex:1;min-width:0;padding:0;height:100%;display:flex;align-items:flex-end;background:none;border:0;touch-action:manipulation}
+#vol-bars i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--line)}
+#vol-bars button.on i{background:linear-gradient(#ffb347,#d9457a 60%,#5b4bd6)}
+#vol-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+#vol-row button{width:56px;height:46px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:26px;font-weight:700;touch-action:manipulation}
+#vol-row button:disabled{opacity:.35}
+#vol-num{flex:1;text-align:center;font-size:24px;font-weight:800}
 #updmsg:empty{display:none}
 #newslist{max-height:45vh;overflow-y:auto}
 #helpBtn{width:42px;height:42px;border-radius:50%;background:var(--card);color:var(--text);border:1px solid var(--line);font-size:20px;font-weight:700}
@@ -647,6 +661,14 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <p>Upozorňovat na nové verze:</p>
 <div class="two"><button class="opt" data-notify="on">Zapnuto</button><button class="opt" data-notify="off">Vypnuto</button></div>
 </div></details>
+<details id="setvol"><summary>🔊 Hlasitost</summary><div>
+<div id="vol-stage" aria-hidden="true"><span>♪</span><span>♫</span><span>♩</span><span>♬</span><span>♪</span></div>
+<p id="vol-song"><b>Johann Pachelbel</b><br>Kánon D dur</p>
+<div id="vol-bars" role="group" aria-label="Hlasitost"></div>
+<div id="vol-row"><button type="button" id="vol-down" aria-label="Tišeji">−</button><output id="vol-num" aria-live="polite"></output><button type="button" id="vol-up" aria-label="Hlasitěji">+</button></div>
+<button type="button" class="big alt" id="vol-test">Vyzkoušet zvuk ve hře</button>
+<p>Platí pro hudbu i zvuky ve všech hrách.</p>
+</div></details>
 <button class="big alt" id="setclose">Hotovo</button>
 </dialog>
 <dialog id="news"><h2>✅ Aktualizace proběhla</h2><p id="newsver"></p>
@@ -665,7 +687,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <p>Děkujeme, že jste si ji vybrali.</p>
 <p>Nápovědu ke každé hře najdete přímo v ní pod otazníkem <b>?</b> vpravo nahoře.</p>
 <p>Rozehraná hra se ukládá. Po návratu pokračujete tlačítkem <b>Pokračovat ve hře</b>.</p>
-<p>Pod ozubeným kolečkem je <b>Nastavení</b>, kde můžete zkontrolovat aktualizace a zapnout nebo vypnout upozornění na novou verzi.</p>
+<p>Pod ozubeným kolečkem je <b>Nastavení</b>: hlasitost hudby a zvuků, kontrola aktualizací a upozornění na novou verzi.</p>
 <hr>
 <p style="text-align:center;font-style:italic">© <span id="year"></span> Recker, verze: <span id="ver"></span><br><a href="mailto:recker@seznam.cz" style="color:inherit">recker@seznam.cz</a></p>
 <button id="close">Zavřít</button>
@@ -673,6 +695,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.43", d:"31.12.2026", t:"V Nastavení přibyla Hlasitost v 10 krocích pro hudbu i zvuky, s ukázkou klasické hudby."},
   {v:"1.42", d:"31.12.2026", t:"Přidána hra Lov na kachny: 5 levelů po 60 vteřinách, kachny, husy a malí ptáci, zvuky a hudba."},
   {v:"1.41", d:"31.12.2026", t:"Bublinky: levnější tlačítka, Promíchat za 5 bodů a Přebarvit za 10 bodů."},
   {v:"1.40", d:"31.12.2026", t:"Bublinky: hraje se na body, tlačítka Promíchat a Přebarvit, ukazuje se zisk za prasknutí a hraje klidnější hudba."},
@@ -724,8 +747,11 @@ const save = (k,v) => { try { localStorage.setItem(k,v); } catch {} };
 const Snd = (() => {
   let musicOff = load("minihry.hudba"), sfxOff = load("minihry.zvuky");
   let ac = null, gain = null, timer = 0, step = 0, time = 0, song = null;
+  // hlasitost 1–10, desítka je původní plná; každý krok níž je o 3 dB tišší
+  let volume = Math.min(10, load("minihry.hlasitost") || 10), master = null, demo = null;
+  const gainOf = v => 10 ** ((v - 10) * 3 / 20);
   function audio() {
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch { ac = null; }
+    try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = gainOf(volume); master.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); } catch { ac = null; }
     return ac;
   }
   function tone(freq, start, len, type, vol, out, end = .001) {
@@ -751,8 +777,58 @@ const Snd = (() => {
     // zahraje tóny po sobě
     sfx(freqs, len, type = "square") {
       if (sfxOff || !audio()) return;
-      freqs.forEach((f,i) => tone(f, ac.currentTime + i*len*.8, len, type, .28, ac.destination));
+      freqs.forEach((f,i) => tone(f, ac.currentTime + i*len*.8, len, type, .28, master));
     },
+    volume: () => volume,
+    setVolume(v) {
+      volume = Math.max(1, Math.min(10, v)); save("minihry.hlasitost", volume);
+      if (master) master.gain.setTargetAtTime(gainOf(volume), ac.currentTime, .03);
+    },
+    level: () => master ? gainOf(volume) : null,
+    // ukázka pro nastavení hlasitosti: Pachelbelův Kánon D dur
+    demo(on) {
+      if (!on) { if (demo) { clearInterval(demo.timer); demo.out.disconnect(); demo = null; } return; }
+      if (demo || !audio()) return;
+      const out = ac.createGain(), echo = ac.createDelay(1), back = ac.createGain(), wet = ac.createGain();
+      echo.delayTime.value = .27; back.gain.value = .32; wet.gain.value = .3;
+      out.connect(master); out.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(master);
+      const note = (midi, at, len, vol, type = "sine", attack = .02) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.exponentialRampToValueAtTime(.001, at + len);
+        o.connect(g).connect(out); o.start(at); o.stop(at + len + .05);
+      };
+      // melodie zní jako zvonkohra: základní tón, oktáva a jemná vyšší složka
+      const bell = (midi, at, len, vol) => { note(midi, at, len, vol); note(midi + 12, at, len*.7, vol*.22); note(midi, at, len, vol*.35, "triangle", .06); };
+      const BASS = [50,45,47,42,43,38,43,45];
+      const CHORD = [[62,66,69],[61,64,69],[62,66,71],[61,66,69],[62,67,71],[62,66,69],[62,67,71],[61,64,69]];
+      const PARTS = [null, [78,76,74,73,71,69,71,73], [74,73,71,69,67,66,67,64], [62,66,69,67,66,62,66,64,62,59,62,69,67,71,69,67]];
+      const beat = .82, total = 32 * beat*2;
+      const steps = [];
+      PARTS.forEach((part, p) => BASS.forEach((bass, i) => {
+        const t = (p*8 + i) * beat*2;
+        steps.push([t, at => {
+          note(bass, at, beat*2.3, .15, "sine", .08); note(bass + 12, at, beat*2, .04, "triangle", .1);
+          const c = CHORD[i];
+          [c[0], c[1], c[2], c[1]].forEach((n,k) => note(n, at + k*beat/2, beat*.9, p ? .045 : .09, "triangle"));
+          if (!part) return;
+          const per = part.length / 8;
+          for (let k = 0; k < per; k++) bell(part[i*per + k], at + k*beat*2/per, beat*2/per*1.35, .15);
+        }]);
+      }));
+      // závěrečný akord a krátká pauza, pak znovu od začátku
+      steps.push([total, at => { [38,50,62,66,69,74,78].forEach((n,k) => note(n, at + k*.06, 3, n < 55 ? .12 : .08, "sine", .05)); }]);
+      const length = total + 4.6;
+      let i = 0, start = ac.currentTime + .1;
+      const plan = () => {
+        while (start + (i < steps.length ? steps[i][0] : length) < ac.currentTime + .4) {
+          if (i < steps.length) { steps[i][1](start + steps[i][0]); i++; }
+          else { start += length; i = 0; }
+        }
+      };
+      plan(); demo = {out, timer: setInterval(plan, 100)};
+    },
+    demoPlaying: () => !!demo,
     // prasknutí bublinky
     pop() {
       if (sfxOff || !audio()) return;
@@ -760,10 +836,10 @@ const Snd = (() => {
       for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * (1-i/len)**4;
       const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createOscillator(), v = ac.createGain(), k = .85 + Math.random()*.3;
       n.buffer = buf; f.type = "bandpass"; f.frequency.value = 1800*k; f.Q.value = .9; g.gain.value = .9;
-      n.connect(f).connect(g).connect(ac.destination); n.start(t);
+      n.connect(f).connect(g).connect(master); n.start(t);
       o.frequency.setValueAtTime(380*k, t); o.frequency.exponentialRampToValueAtTime(1500*k, t+.045);
       v.gain.setValueAtTime(.3, t); v.gain.exponentialRampToValueAtTime(.001, t+.06);
-      o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.07);
+      o.connect(v).connect(master); o.start(t); o.stop(t+.07);
     },
     // šum (výstřel, šplouchnutí, cvaknutí)
     noise(len, freq, type = "lowpass", vol = .6, delay = 0) {
@@ -772,7 +848,7 @@ const Snd = (() => {
       for (let i = 0; i < n; i++) d[i] = (Math.random()*2-1) * (1-i/n)**3;
       const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
       src.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = vol;
-      src.connect(f).connect(g).connect(ac.destination); src.start(t);
+      src.connect(f).connect(g).connect(master); src.start(t);
     },
     // klouzavý tón (kejhání, rána)
     sweep(from, to, len, type = "sine", vol = .25, delay = 0) {
@@ -781,13 +857,13 @@ const Snd = (() => {
       o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t+len);
       f.type = "lowpass"; f.frequency.value = 2200;
       g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t+.015); g.gain.exponentialRampToValueAtTime(.001, t+len);
-      o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t+len+.02);
+      o.connect(f).connect(g).connect(master); o.start(t); o.stop(t+len+.02);
     },
     // hraje danou melodii, null = ticho
     music(next) {
       const want = musicOff ? null : next;
       if (timer && want !== song) { clearInterval(timer); timer = 0; gain.disconnect(); }
-      if (want && !timer && audio()) { song = want; gain = ac.createGain(); gain.connect(ac.destination); time = ac.currentTime + .05; plan(); timer = setInterval(plan, 80); }
+      if (want && !timer && audio()) { song = want; gain = ac.createGain(); gain.connect(master); time = ac.currentTime + .05; plan(); timer = setInterval(plan, 80); }
     },
     icons(p, paused, inGame) {
       set(p+"pause", paused ? '<path d="M7 4l13 8-13 8z"/>' : '<path d="M8 5v14M16 5v14"/>', paused ? "Pokračovat" : "Pauza");
@@ -4185,6 +4261,28 @@ document.getElementById("gh-close").onclick=()=>dlg.close();
 })();
 </script>
 <script>
+// ---- nastavení: hlasitost ----
+(() => {
+const $=id=>document.getElementById(id), dlg=$("settings"), box=$("setvol"), bars=$("vol-bars");
+for(let v=1;v<=10;v++){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Hlasitost "+v);b.innerHTML=`<i style="height:${16+v*8.4}%"></i>`;b.onclick=()=>set(v);bars.append(b)}
+function paint(){
+  const v=Snd.volume();
+  [...bars.children].forEach((b,i)=>{b.classList.toggle("on",i<v);b.setAttribute("aria-pressed",i===v-1)});
+  $("vol-num").textContent=v+" / 10";$("vol-down").disabled=v===1;$("vol-up").disabled=v===10;
+}
+function set(v){Snd.setVolume(v);paint()}
+$("vol-down").onclick=()=>set(Snd.volume()-1);$("vol-up").onclick=()=>set(Snd.volume()+1);
+$("vol-test").onclick=()=>{Snd.pop();Snd.noise(.3,1400,"lowpass",.9,.35);Snd.sfx([523,659,784],.14,"triangle")};
+// hudba hraje, jen když je otevřená hlasitost
+const music=()=>Snd.demo(dlg.open&&box.open&&!document.hidden);
+box.addEventListener("toggle",()=>{paint();music();if(box.open)dlg.querySelectorAll("details").forEach(d=>{if(d!==box)d.open=false})});
+for(const d of dlg.querySelectorAll("details"))if(d!==box)d.addEventListener("toggle",()=>{if(d.open)box.open=false});
+dlg.addEventListener("close",()=>{box.open=false;Snd.demo(false)});
+document.addEventListener("visibilitychange",music);
+paint();
+})();
+</script>
+<script>
 // aktualizace (jen v nainstalované aplikaci), stejně jako v Nákupních seznamech
 (() => {
   const $ = id => document.getElementById(id);
@@ -4232,7 +4330,7 @@ document.getElementById("gh-close").onclick=()=>dlg.close();
   let notify = true; try { notify = !localStorage.getItem(OFF); } catch {}
   setNotify(notify);
   document.querySelectorAll("[data-notify]").forEach(b => b.onclick = () => setNotify(b.dataset.notify === "on"));
-  $("gear").onclick = () => { $("updmsg").textContent = ""; document.querySelector("#settings details").open = false; $("settings").showModal(); };
+  $("gear").onclick = () => { $("updmsg").textContent = ""; document.querySelectorAll("#settings details").forEach(d => d.open = false); $("settings").showModal(); };
   $("setclose").onclick = () => $("settings").close();
   $("updnever").onclick = () => { setNotify(false); $("update").close(); $("noupd").showModal(); };
   $("noupdok").onclick = () => $("noupd").close();
