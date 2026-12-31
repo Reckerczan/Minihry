@@ -608,7 +608,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div class="body"><div id="j2-wrap"><canvas id="sk-field" width="720" height="880" aria-label="Herní svět"></canvas>
 <div class="over" id="sk-over"><p id="sk-msg"></p><button class="big" id="sk-cont" hidden>Pokračovat ve hře</button><button class="big" id="sk-start">Hrát</button><button class="big alt" id="sk-reset" hidden>Vymazat rekord</button></div></div><div id="sk-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="j" aria-label="Skok">SKOK</button></div></div></div>
 <div id="vesmir" class="screen" hidden>
-<header class="bar"><button class="back" id="wback" aria-label="Zpět">←</button><h1>Vesmírný lovec</h1><div class="icons"><button id="wpause"></button><button id="wsfx"></button></div></header>
+<header class="bar"><button class="back" id="wback" aria-label="Zpět">←</button><h1>Vesmírná bitva</h1><div class="icons"><button id="wpause"></button><button id="wsfx"></button></div></header>
 <div class="body"><div id="w-wrap"><canvas id="w-field" width="720" height="1120" aria-label="Vesmír"></canvas>
 <div class="over" id="w-over"><p id="w-msg"></p><button class="big" id="w-cont" hidden>Pokračovat ve hře</button><button class="big" id="w-start">Hrát</button><button class="big alt" id="w-reset" hidden>Vymazat rekord</button></div></div></div></div>
 <div id="tanky" class="screen" hidden>
@@ -749,6 +749,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.54", d:"31.12.2026", t:"Vesmírný lovec se jmenuje Vesmírná bitva a má nové bojové lodě."},
   {v:"1.53", d:"31.12.2026", t:"Automat: zvuk zastavení válce zazní hned, když symbol dojede na místo."},
   {v:"1.52", d:"31.12.2026", t:"Bláznivá jízda: tři vozy (bugina, auto a sporťák), cíl na 6500 m a odemykání dalších vozů."},
   {v:"1.51", d:"31.12.2026", t:"Lov na kachny: malí ptáci letí bokem ve směru letu a v posledním levelu všichni létají o třetinu rychleji."},
@@ -3473,7 +3474,7 @@ window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on}),
 })();
 </script>
 <script>
-/* ---- Vesmírný lovec ---- */
+/* ---- Vesmírná bitva ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("vesmir"), cv=q("w-field"), c=cv.getContext("2d");
 const VW=360, VH=560, KEY="minihry.vesmir", LV=[0,15,40,80,140], WN=["Kanón","Dvojkanón","Trojitý","Vějíř","Plazma"];
@@ -3535,26 +3536,71 @@ function step(dt){
 }
 const poly=(col,pts)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.fill()};
 const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+/* ---- lodě: vše kreslené kolem [0,0]; hráč míří nahoru, nepřátelé dolů ---- */
+function makeShips(c){
+const P=(col,pts,line,w=.7)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=col;c.fill();if(line){c.strokeStyle=line;c.lineWidth=w;c.stroke()}};
+const M=pts=>pts.map(([x,y])=>[-x,y]);
+const both=(col,pts,line,w)=>{P(col,pts,line,w);P(col,M(pts),line,w)};
+const sym=(col,half,line,w)=>P(col,[...half,...M(half).reverse()],line,w);
+const D=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const E=(x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()};
+const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+const L=(col,w,...pts)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()};
+const G=(x0,x1,a,b)=>{const g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,a);g.addColorStop(.5,b);g.addColorStop(1,a);return g};
+const flame=(x,y,len,w=3)=>{P("#ff7a00",[[x-w,y],[x,y+len],[x+w,y]]);P("#fff3a0",[[x-w*.5,y],[x,y+len*.55],[x+w*.5,y]])};
+
+function player(){
+  flame(-11,17,12,3.5);flame(11,17,12,3.5);flame(0,16,8,2.5);
+  both("#5d6673",[[6,-3],[24,6],[22,15],[8,12]],"#1d232c");
+  both(G(8,16,"#3d4550","#7d8794"),[[8,-10],[11,-14],[15,-10],[16,17],[7,17]],"#1d232c");
+  both("#20262f",[[10.5,-22],[12.5,-22],[12.5,-13],[10.5,-13]]);
+  sym("#8b96a5",[[0,-20],[5,-10],[7,8],[5,15],[0,16]],"#1d232c");
+  sym("#1f6fb8",[[0,-14],[2.6,-7],[2,0],[0,1]]);E(0,-7,1,3,"#bfe8ff");
+  L("#1d232c",.7,[-7,4],[7,4]);
+  both("#ffcf2e",[[17,6],[22,8],[21,11],[17,10]]);
+  both("#d32f2f",[[12,2],[14,2],[14,8],[12,8]]);
+}
+const TIER=[["#4f7d3a","#8fbf5f"],["#a8640f","#f0a83a"],["#9b1f1f","#e8534a"],["#5b2a86","#a566d6"]];
+function enemy(t,hurt){const [d,l]=hurt?["#fff","#fff"]:TIER[t];
+  flame(-6,-10,-8,2.4);flame(6,-10,-8,2.4);
+  sym("#3a404a",[[0,14],[6,6],[18,-2],[17,-10],[6,-9],[0,-11]],"#12151a");
+  both(d,[[4,3],[16,-4],[15,-8],[5,-6]]);
+  both(l,[[8,-2],[13,-5],[13,-7],[8,-5]]);
+  sym(G(-5,5,d,l),[[0,15],[4,5],[5,-7],[0,-9]],"#12151a");
+  both("#1b1f26",[[t>=2?9:11,2],[t>=2?11:13,1],[t>=2?11:13,12],[t>=2?9:11,12]]);
+  if(t>=2)both("#1b1f26",[[15,-2],[17,-3],[17,9],[15,9]]);
+  R(-3.4,1,6.8,2.2,"#101418");R(-2,1.4,4,1.4,"#ffdd33");
+}
+function boss(hurt){
+  const hull=(x0,x1)=>hurt?"#fff":G(x0,x1,"#3b424d","#8a95a5"), line="#14171c";
+  for(const x of [-23,23,-6,6])flame(x,-17,-9,2.8);
+  R(-24,-9,48,11,"#4a515c");R(-24,-6,48,2,"#c62828");
+  both(hull(17,31),[[18,-18],[28,-18],[31,6],[27,20],[22,20],[17,6]],line,.6);
+  both(line,[[22.5,17],[24,17],[24,28],[22.5,28]]);both(line,[[26,17],[27.5,17],[27.5,28],[26,28]]);
+  sym(hull(-13,13),[[0,27],[9,16],[13,-6],[9,-18],[0,-17]],line,.6);
+  D(0,0,8,"#2b313a");D(0,0,5.5,"#9aa4b2");D(0,0,3,"#c62828");D(-1,-1,1,"#ffd0d0");
+  R(-1.3,6,2.6,20,line);
+  for(const s of [-1,1]){D(s*23.5,-3,3.4,"#9aa4b2");D(s*23.5,-3,1.6,"#c62828")}
+  both("#c62828",[[9,9],[12,4],[13,6],[10,11]]);
+}
+return {player,enemy,boss};
+}
+const SHIPS=makeShips(c);
 function draw(){
   c.setTransform(2,0,0,2,0,0);c.fillStyle="#070b1d";c.fillRect(0,0,VW,VH);
   stars.forEach(s=>{c.fillStyle=`rgba(255,255,255,${.3+s.z*.7})`;c.fillRect(s.x,s.y,1+s.z*1.500,1+s.z*3)});
   for(const b of shots){c.fillStyle=["#7df9ff","#7df9ff","#8cff66","#ffe14d","#ff6bf0"][b.w];c.beginPath();c.ellipse(b.x,b.y,b.d>1?4:2.500,b.d>1?11:8,Math.atan2(b.vx,-b.vy),0,7);c.fill()}
   for(const b of bullets){dot(b.x,b.y,5,"#ff3d3d");dot(b.x,b.y,2,"#ffd0d0")}
   for(const f of foes){
-    c.save();c.translate(f.x,f.y);const k=f.r/15, col=f.flash?"#fff":f.boss?"#c62828":["#66bb6a","#ffa726","#ef5350","#ab47bc"][f.t];c.scale(k,k);
-    poly(col,[[0,16],[-7,2],[-17,-4],[-12,-13],[-5,-6],[5,-6],[12,-13],[17,-4],[7,2]]);
-    if(f.t>=2){poly("#cfd8dc",[[-17,-4],[-19,9],[-13,-2]]);poly("#cfd8dc",[[17,-4],[19,9],[13,-2]])}
-    dot(0,0,4.500,"#102027");dot(0,1,2,"#80d8ff");c.restore();
-    if(f.boss){c.fillStyle="#400";c.fillRect(f.x-40,f.y-52,80,6);c.fillStyle="#ff5252";c.fillRect(f.x-40,f.y-52,80*f.hp/f.max,6)}
+    c.save();c.translate(f.x,f.y);
+    if(f.boss){c.scale(2,2);SHIPS.boss(f.flash)}else{c.scale(f.r/15,f.r/15);SHIPS.enemy(f.t,f.flash)}
+    c.restore();
+    if(f.boss){c.fillStyle="#400";c.fillRect(f.x-40,f.y-60,80,6);c.fillStyle="#ff5252";c.fillRect(f.x-40,f.y-60,80*f.hp/f.max,6)}
   }
   if(!(safe>0&&Math.floor(safe*10)%2)){
-    const {x,y}=ship,w=weapon(),f=8+Math.random()*9;
-    poly("#ff9100",[[x-6,y+14],[x,y+14+f],[x+6,y+14]]);
-    poly("#90a4ae",[[x,y-22],[x+7,y-4],[x+20,y+10],[x+18,y+16],[x+6,y+11],[x-6,y+11],[x-18,y+16],[x-20,y+10],[x-7,y-4]]);
-    poly("#eceff1",[[x,y-22],[x+7,y+11],[x-7,y+11]]);
-    c.fillStyle="#29b6f6";c.beginPath();c.ellipse(x,y-4,3.500,7,0,0,7);c.fill();
-    if(w>=1)for(const s of [-1,1])poly("#546e7a",[[x+s*11,y-4],[x+s*14,y-4],[x+s*14,y+9],[x+s*11,y+9]]);
-    if(w>=3)for(const s of [-1,1])dot(x+s*19,y+12,3,"#ffe14d");
+    const {x,y}=ship;
+    c.save();c.translate(x,y);c.scale(.95,.95);SHIPS.player();c.restore();
+    if(weapon()>=3)for(const s of [-1,1])dot(x+s*22,y+13,3,"#ffe14d");
   }
   for(const p of parts){c.globalAlpha=Math.min(1,p.t*2);dot(p.x,p.y,2.500,p.col)}c.globalAlpha=1;
   c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textBaseline="middle";
@@ -3594,8 +3640,15 @@ addEventListener("keydown",e=>{if(screen.hidden||state!=="run")return;const d={A
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")pause()});
 q("wback").onclick=()=>{if(score>(load(KEY)||0))save(KEY,score);if(state!=="menu")return home();cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
 const tile=q("grid").children[15];
-tile.textContent="Vesmírný lovec";tile.classList.add("long");
-tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><g fill="#fff"><circle cx="12" cy="14" r="1.500"/><circle cx="84" cy="40" r="1.500"/><circle cx="22" cy="52" r="1"/><circle cx="90" cy="8" r="1"/></g><path d="M50 22L42 10L33 5L38 0L44 6H56L62 0L67 5L58 10Z" fill="#ef5350"/><path d="M50 28V36" stroke="#8cff66" stroke-width="4" stroke-linecap="round"/><path d="M50 38L57 54L72 64L70 70L56 65H44L30 70L28 64L43 54Z" fill="#cfd8dc"/><ellipse cx="50" cy="53" rx="3.500" ry="7" fill="#29b6f6"/></svg>');
+tile.textContent="Vesmírná\nbitva";tile.classList.add("long");
+{ // obrázek dlaždice: velká loď proti hráčově
+  const k=document.createElement("canvas");k.width=300;k.height=210;const x=k.getContext("2d"),t=makeShips(x);x.scale(3,3);
+  x.fillStyle="#fff";for(const [a,b] of [[12,14],[84,40],[22,52],[90,8]])x.fillRect(a,b,1.5,1.5);
+  x.save();x.translate(50,19);x.scale(.85,.85);t.boss(0);x.restore();
+  x.fillStyle="#8cff66";x.fillRect(48.5,45,3,7);
+  x.save();x.translate(50,57);x.scale(.6,.6);t.player();x.restore();
+  tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><image width="100" height="70" href="'+k.toDataURL()+'"/></svg>');
+}
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
 window.vesmir={state:()=>({state,hits,score,lives,weapon:weapon(),tier:tier(),x:ship.x}),
   // pro zkoušky: nesmrtelná loď míří pod nejbližšího nepřítele
