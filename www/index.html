@@ -582,7 +582,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="bb-stock"><p><span>Zásobník</span><b id="bb-left"></b></p><div id="bb-next"></div></div>
 <div id="bb-wrap"><div id="bb-board" aria-label="Hrací pole"></div><div id="bb-stuck" role="status" hidden>Není co prasknout</div></div>
 <p id="bb-msg" aria-live="polite"></p>
-<div id="bb-tools"><button type="button" id="bb-shuffle">Promíchat<small>−10 bodů</small></button><button type="button" id="bb-recolor">Přebarvit<small>−15 bodů</small></button></div>
+<div id="bb-tools"><button type="button" id="bb-shuffle">Promíchat<small>−5 bodů</small></button><button type="button" id="bb-recolor">Přebarvit<small>−10 bodů</small></button></div>
 <button class="big" id="bb-cont" hidden></button>
 </div></div></div>
 <dialog id="paused"><h2 style="text-align:center">⏸ Pauza</h2>
@@ -634,6 +634,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 20; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.41", d:"31.12.2026", t:"Bublinky: levnější tlačítka, Promíchat za 5 bodů a Přebarvit za 10 bodů."},
   {v:"1.40", d:"31.12.2026", t:"Bublinky: hraje se na body, tlačítka Promíchat a Přebarvit, ukazuje se zisk za prasknutí a hraje klidnější hudba."},
   {v:"1.39", d:"31.12.2026", t:"Přidána hra Bublinky se zvukem praskání a hudbou, 6 levelů od 7×7 do 12×12 na čas. Na hlavní obrazovce přibylo místo pro další hru."},
   {v:"1.38", d:"30.12.2026", t:"Všechny hry mají vlastní úvodní menu s vymazáním výsledků nebo postupu a tlačítko pauzy. Rozehraná hra se ukládá a dá se v ní pokračovat."},
@@ -3732,7 +3733,7 @@ function help(kind){
   if(!G||busy||G.wait||G.over||cells(G.board).length<3||(kind==="shuffle"&&!canShuffle(G.board)))return;
   let changed=[];
   if(kind==="shuffle")shuffle();else if(!(changed=recolor()))return;
-  G.score=Math.max(0,G.score-(kind==="shuffle"?10:15));G.used=true;
+  G.score=Math.max(0,G.score-(kind==="shuffle"?5:10));G.used=true;
   Snd.sfx(kind==="shuffle"?[300,420,560]:[520,780],.09,"triangle");
   draw();
   for(const id of changed){const e=els.get(id);e.getBoundingClientRect();e.classList.add("new")}
@@ -3865,7 +3866,7 @@ const HELP={
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, potvůrky můžete zašlápnout shora. Body jsou za uběhnutou vzdálenost, máte 3 životy.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
- "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 10 bodů, Přebarvit za 15 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
+ "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
  "mys": "Šipkami nebo tahem prstu veďte myš a sbírejte drobky. Po snědení sýra můžete kočky na chvíli odehnat. Máte 3 životy."
 };
 const dlg=document.getElementById("ghelp");
