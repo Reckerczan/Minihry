@@ -743,6 +743,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.50", d:"31.12.2026", t:"Ve hře Automat byl přidán mezi výhry citrón."},
   {v:"1.49", d:"31.12.2026", t:"V Nastavení se po výběru volby ukáže jen ta jedna, s tlačítkem Zpět."},
   {v:"1.48", d:"31.12.2026", t:"Záloha v Nastavení: export, import ze souboru nebo textu, návrat před import a automatická záloha na Google Disk."},
   {v:"1.47", d:"31.12.2026", t:"Člověče, nezlob se! má zvuky (bez hudby) a název nahoře na jednom řádku."},
@@ -1692,8 +1693,9 @@ const WINS = [
   [["diamond","diamond","diamond"], 200, .007],
   [["bell","bell","bell"], 100, .014],
   [["plum","plum","plum"], 50, .03],
-  [["cherry","cherry","cherry"], 30, .05],
-  [["cherry","cherry"], 10, .12]
+  [["cherry","cherry","cherry"], 30, .04],
+  [["lemon","lemon","lemon"], 20, .03],
+  [["cherry","cherry"], 10, .09]
 ];
 const names = Object.keys(PIC);
 const rnd = a => a[Math.random()*a.length|0];
