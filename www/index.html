@@ -76,6 +76,9 @@ dialog p{margin-bottom:10px;line-height:1.45}
 .tile.long{font-size:19px;line-height:1.15;white-space:pre-line}
 #ludo h1{font-size:22px}
 #lboard svg{display:block;width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 232px);margin:0 auto}
+#ludo h1{font-size:clamp(11px,calc((100vw - 208px)/9.6),20px);white-space:nowrap}
+#ludo header.bar{gap:6px}
+#ludo .icons{gap:4px}#ludo .icons button{width:38px;height:38px}
 #lturn{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.3;height:2.6em;margin-bottom:8px;overflow:hidden}
 #ldie{display:block;margin:10px auto 0;width:84px;height:84px;border-radius:18px;background:#fff;border:5px solid #999;padding:4px}
 #ldie svg{width:100%;height:100%}
@@ -345,7 +348,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 </div>
 </div>
 <div id="ludo" class="screen" hidden>
-<header class="bar"><button class="back" id="lback" aria-label="Zpět">←</button><h1>Člověče, nezlob se!</h1></header>
+<header class="bar"><button class="back" id="lback" aria-label="Zpět">←</button><h1>Člověče, nezlob se!</h1><div class="icons"><button id="lsfx"></button></div></header>
 <div class="body">
 <div id="lsetup">
 <h3>Počet hráčů</h3>
@@ -700,6 +703,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.47", d:"31.12.2026", t:"Člověče, nezlob se! má zvuky (bez hudby) a název nahoře na jednom řádku."},
   {v:"1.46", d:"31.12.2026", t:"Drobné úpravy hry Člověče, nezlob se!"},
   {v:"1.45", d:"31.12.2026", t:"Podržení prstu už nevyvolá výběr textu ani nabídku úprav."},
   {v:"1.44", d:"31.12.2026", t:"Tlačítko zpět v hlavní nabídce se nejdřív zeptá, jestli aplikaci ukončit."},
@@ -1173,6 +1177,19 @@ function draw() {
   $("lpieces").innerHTML = s; $("lpick").innerHTML = pick;
 }
 function say(t) { $("lturn").textContent = t; $("lturn").style.color = "var(--text)"; }
+// zvuky hry (bez hudby)
+const sound = {
+  dice() { [0,.06,.11,.19].forEach((d,i) => Snd.noise(.035, 1800 + i*500, "bandpass", .8, d)); Snd.sweep(240, 150, .07, "triangle", .25, .24); },
+  step() { Snd.sweep(520, 340, .06, "triangle", .2); },
+  enter() { Snd.sweep(300, 800, .16, "triangle", .3); },
+  kick() { Snd.noise(.12, 700, "lowpass", .9); Snd.sweep(700, 110, .4, "square", .2, .03); },
+  home() { Snd.sfx([660,880,1320], .12, "triangle"); },
+  none() { Snd.sweep(200, 130, .25, "sawtooth", .16); },
+  win() { Snd.sfx([523,659,784,1047,784,1047], .15, "triangle"); },
+  lose() { Snd.sfx([392,330,262,196], .2, "triangle"); }
+};
+const refresh = () => Snd.icons("l", false, false);
+$("lsfx").onclick = () => { Snd.toggleSfx(); refresh(); };
 function startTurn() {
   phase = "roll"; tries = stuck(turn) ? 3 : 1;
   $("ldie").style.borderColor = COL[turn]; $("ldie").disabled = isBot(turn);
@@ -1185,6 +1202,7 @@ function throwDie() {
   if (phase !== "roll") return;
   phase = "busy"; $("ldie").disabled = true;
   roll = 1 + Math.floor(Math.random()*6); $("ldie").innerHTML = die(roll);
+  sound.dice();
   tries--;
   if (!isBot(turn)) throws++;
   moves = legal(turn, roll);
@@ -1195,6 +1213,7 @@ function throwDie() {
       return later(() => { phase = "roll"; $("ldie").disabled = isBot(turn); if (isBot(turn)) throwDie(); }, 500);
     }
     say(who(turn) + `: padlo ${roll}, nelze táhnout`);
+    sound.none();
     remember({phase: "roll", turn: roll !== 6 ? seats[(seats.indexOf(turn)+1) % seats.length] : turn});
     return later(endTurn, 1100);
   }
@@ -1220,9 +1239,13 @@ function move(m) {
   if (m.to < 40) for (const o of seats) if (o !== q) end[o] = end[o].map(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to) ? -1 : p);
   if (!end[q].every(p => p >= 40)) remember({phase: "roll", pieces: end, turn: roll !== 6 ? seats[(seats.indexOf(q)+1) % seats.length] : q});
   const step = () => {
-    pieces[q][m.i] = pieces[q][m.i] < 0 ? 0 : pieces[q][m.i] + 1;
+    const start = pieces[q][m.i] < 0;
+    pieces[q][m.i] = start ? 0 : pieces[q][m.i] + 1;
     draw();
+    if (start) sound.enter(); else sound.step();
     if (pieces[q][m.i] < m.to) return later(step, 130);
+    if (m.to < 40 && seats.some(o => o !== q && pieces[o].some(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to)))) sound.kick();
+    else if (m.to >= 40) sound.home();
     if (m.to < 40) for (const o of seats) if (o !== q) pieces[o] = pieces[o].map(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to) ? -1 : p);
     draw();
     if (pieces[q].every(p => p >= 40)) return finish(q);
@@ -1244,7 +1267,7 @@ function finish(win) {
   if (seats.length === 1) $("lscores").textContent = `Všechny figurky jsou v domečku. Počet hodů: ${throws}`;
   if (seats.length > 1) Hub.tally("ludo", who(win));
   $("lresult").showModal();
-  if (!isBot(win)) confetti();
+  if (isBot(win)) sound.lose(); else { sound.win(); confetti(); }
 }
 function newGame() {
   gen++; $("lresult").close();
@@ -1283,7 +1306,7 @@ const tile = $("grid").children[1];
 tile.textContent = "Člověče,\nnezlob se!";
 tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(27 40) rotate(-10)"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="#fff"/>${[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].map(([a,b])=>circ(a*11,b*11,4,"#222","none",0)).join("")}</g><g transform="translate(64 34)">${pawn(0,0,COL[0])}</g><g transform="translate(84 42)">${pawn(0,0,COL[3])}</g></svg>`);
-tile.onclick = () => { setup(); $("app").hidden = true; $("ludo").hidden = false; };
+tile.onclick = () => { setup(); refresh(); $("app").hidden = true; $("ludo").hidden = false; };
 // pro testy
 Hub.pauser("ludo", $("lplay"));
 Hub.add("ludo", {screen: $("ludo"), menu: $("lsetup"), play: $("lstart"),
