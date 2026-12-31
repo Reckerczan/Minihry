@@ -671,6 +671,8 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 </div></details>
 <button class="big alt" id="setclose">Hotovo</button>
 </dialog>
+<dialog id="quit"><h2 style="text-align:center">Ukončit aplikaci?</h2>
+<button class="big" id="quityes">Ano</button><button class="big alt" id="quitno">Ne</button></dialog>
 <dialog id="news"><h2>✅ Aktualizace proběhla</h2><p id="newsver"></p>
 <div id="newslist"></div>
 <button class="big" id="newsok">Rozumím</button></dialog>
@@ -695,6 +697,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.44", d:"31.12.2026", t:"Tlačítko zpět v hlavní nabídce se nejdřív zeptá, jestli aplikaci ukončit."},
   {v:"1.43", d:"31.12.2026", t:"V Nastavení přibyla Hlasitost v 10 krocích pro hudbu i zvuky, s ukázkou klasické hudby."},
   {v:"1.42", d:"31.12.2026", t:"Přidána hra Lov na kachny: 5 levelů po 60 vteřinách, kachny, husy a malí ptáci, zvuky a hudba."},
   {v:"1.41", d:"31.12.2026", t:"Bublinky: levnější tlačítka, Promíchat za 5 bodů a Přebarvit za 10 bodů."},
@@ -4355,7 +4358,7 @@ paint();
 <script>
 // tlačítko Zpět na telefonu (jen v aplikaci)
 (() => {
-  const BACK = {news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", sure:"sure-no", paused:"paused-go", ocombos:"ocombosx", jreset:"jresetno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
+  const BACK = {quit:"quitno", news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", sure:"sure-no", paused:"paused-go", ocombos:"ocombosx", jreset:"jresetno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
   const app = window.Capacitor?.Plugins?.App;
   window.phoneBack = () => {
     const open = Object.keys(BACK).find(id => document.getElementById(id)?.open);
@@ -4365,8 +4368,10 @@ paint();
     document.getElementById("banner")?.remove();
     document.getElementById("confetti")?.remove();
     const back = document.querySelector(".screen:not([hidden]) .back");
-    if (back) back.click(); else app?.exitApp();
+    if (back) back.click(); else document.getElementById("quit").showModal();
   };
+  document.getElementById("quitno").onclick = () => document.getElementById("quit").close();
+  document.getElementById("quityes").onclick = () => { document.getElementById("quit").close(); app?.exitApp(); };
   app?.addListener("backButton", window.phoneBack);
 })();
 </script>
