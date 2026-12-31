@@ -671,7 +671,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <button id="close">Zavřít</button>
 </dialog>
 <script>
-const GAMES = 20; // počet tlačítek v menu
+const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
   {v:"1.42", d:"31.12.2026", t:"Přidána hra Lov na kachny: 5 levelů po 60 vteřinách, kachny, husy a malí ptáci, zvuky a hudba."},
   {v:"1.41", d:"31.12.2026", t:"Bublinky: levnější tlačítka, Promíchat za 5 bodů a Přebarvit za 10 bodů."},
@@ -4119,6 +4119,8 @@ const tile=q("grid").children[19];
 tile.textContent="Lov na kachny";tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(46 40) scale(.9)"><path d="M-22 -2L-40 -10L-36 2L-22 6Z" fill="#3b2a1c"/><ellipse cy="2" rx="26" ry="12" fill="#8a6644"/><ellipse cx="4" cy="7" rx="19" ry="6" fill="#d8c6a4"/><path d="M18 -2C22 -10 26 -13 32 -13" stroke="#178a52" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="33" cy="-13" r="8.5" fill="#1fa866"/><path d="M40 -15L52 -11L40 -8Z" fill="#ffb31a"/><circle cx="35" cy="-15" r="1.7" fill="#111"/><path d="M-8 -3C-10 -28 4 -38 20 -40C15 -26 15 -13 11 -2Z" fill="#6e4e33" stroke="#fff" stroke-width="1"/></g><g stroke="#ff5a4f" stroke-width="3" fill="none"><circle cx="78" cy="22" r="14"/><path d="M78 3v12M78 29v12M59 22h12M85 22h12"/></g></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();size();render();cancelAnimationFrame(raf);last=performance.now();music=null;raf=requestAnimationFrame(frame);refresh()};
+
+for(const i of [20,21]){const soon=q("grid").children[i];soon.textContent="hra se připravuje";soon.classList.add("long")}
 
 Hub.pauser("kachny",q("kd-play"));
 Hub.add("kachny",{screen,menu:q("kd-menu"),play:q("kd-go"),
