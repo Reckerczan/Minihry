@@ -203,6 +203,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 .over{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,90%);background:var(--card);color:var(--text);border-radius:18px;padding:16px;text-align:center;box-shadow:0 6px 24px #0007}
 .over p{margin:0 0 10px}
 .over button{width:100%;margin:0}
+.over button~button{margin-top:8px}
 #sk-pad{display:flex;width:100%;max-width:420px;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #sk-pad button{height:66px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:26px;font-weight:700;flex:1;touch-action:none}
 #sk-pad button[data-k="j"]{flex:1.700;background:#1d6fdc;color:#fff;margin-left:14px}
@@ -229,6 +230,8 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #j-panel.done{align-items:center}
 #j-panel.done h2{font-size:34px;line-height:1.15}
 .over p b{display:block;font-size:30px;line-height:1.15;margin-bottom:4px}
+.big[hidden]{display:none!important}
+.res{margin:10px 0;text-align:center}
 </style>
 </head>
 <body>
@@ -333,6 +336,9 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <div id="automat" class="screen" hidden>
 <header class="bar"><button class="back" id="aback" aria-label="Zpět">←</button><h1>Automat</h1><div class="icons"><button id="asfx"></button></div></header>
 <div class="body">
+<div class="lvl" id="a-menu"><p>Zatoč válci a získej co nejvíc bodů. Začínáš s 200 body.</p>
+<button class="big" id="a-go">Hrát</button></div>
+<div id="a-play" hidden>
 <div id="machine">
 <div id="marquee"><i></i><i></i><span>★ 777 ★</span><i></i><i></i></div>
 <div id="reels"><div class="reel"></div><div class="reel"></div><div class="reel"></div></div>
@@ -343,46 +349,38 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <div id="paytable"></div>
 </div>
 </div>
-<dialog id="aleave">
-<h2>Odejít ze hry?</h2>
-<p>Hra se ukončí a o své body přijdeš.</p>
-<button class="big" id="astay">Hrát dál</button>
-<button class="big alt" id="aquit">Odejít</button>
-</dialog>
+</div>
 <dialog id="aover">
 <h2>Došly body</h2>
 <p id="aovertext"></p>
 <button class="big" id="aagain">Hrát znovu</button>
-<button class="big alt" id="aexit">Zpět do menu</button>
+<button class="big alt" id="aexit">Do menu hry</button>
 </dialog>
 <div id="pinball" class="screen" hidden>
 <header class="bar"><button class="back" id="pback" aria-label="Zpět">←</button><h1>Pinball</h1><div class="icons"><button id="ppause"></button><button id="psfx"></button></div></header>
-<div class="body"><canvas id="pfield" width="780" height="1440"></canvas></div>
+<div class="body"><div class="lvl" id="p-menu"><p>Udrž kuličku ve hře a sbírej body.</p>
+<button class="big" id="p-go">Hrát</button></div>
+<div id="p-play" hidden><canvas id="pfield" width="780" height="1440"></canvas></div></div>
 </div>
 <dialog id="pover">
 <h2 id="ptitle"></h2>
 <p id="ptext"></p>
 <button class="big" id="pagain">Hrát znovu</button>
-<button class="big alt" id="pexit">Zpět do menu</button>
+<button class="big alt" id="pexit">Do menu hry</button>
 </dialog>
 <div id="jizda" class="screen" hidden>
-<header class="bar"><button class="back" id="jback" aria-label="Zpět">←</button><h1>Bláznivá jízda</h1></header>
+<header class="bar"><button class="back" id="jback" aria-label="Zpět">←</button><h1>Bláznivá jízda</h1><div class="icons"><button id="jpause" aria-label="Pauza" hidden></button></div></header>
 <div id="jwrap"><canvas id="j-road" aria-label="Závodní hra"></canvas>
 <div id="j-panel"><div class="box">
 <h2 id="j-title"></h2>
 <p id="j-info"></p>
 <p id="j-stats"></p>
-<button class="big" id="j-start">Start</button>
+<button class="big" id="j-cont" hidden>Pokračovat ve hře</button>
+<button class="big" id="j-start">Hrát</button>
 <div id="j-again" hidden></div>
 <button class="big alt" id="j-reset">Vymazat rekord</button>
 </div></div></div>
 </div>
-<dialog id="jquit">
-<h2>Ukončit hru?</h2>
-<p>Rozjetá jízda skončí.</p>
-<button class="big" id="jquitno">Ne</button>
-<button class="big alt" id="jquityes">Ano</button>
-</dialog>
 <dialog id="jreset">
 <h2>Vymazat rekord?</h2>
 <p>Chcete vymazat i celkovou ujetou vzdálenost?</p>
@@ -393,6 +391,9 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <div id="dum" class="screen" hidden>
 <header class="bar"><button class="back" id="dback" aria-label="Zpět">←</button><h1>Tma v domě</h1></header>
 <div class="body">
+<div class="lvl" id="d-home"><p>V domě nejde elektřina. Oprav kabely a rozvodnou skříň.</p>
+<button class="big" id="d-go">Hrát</button></div>
+<div id="d-play" hidden>
 <div id="d-levels"><span>Level:</span></div>
 <p id="d-msg" aria-live="polite"></p>
 <svg class="d" id="d-grid" viewBox="0 0 390 320" aria-label="Kabely"></svg>
@@ -401,12 +402,16 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <svg class="d" id="d-box" viewBox="0 0 390 200" aria-label="Rozvodná skříň"></svg>
 <button class="big" id="d-next" hidden>Další level</button>
 <button class="big" id="d-again" hidden>Hrát znovu</button>
-<button class="big alt" id="d-menu" hidden>Zpět do menu</button>
+<button class="big alt" id="d-menu" hidden>Do menu hry</button>
+</div>
 </div>
 </div>
 <div id="poker" class="screen" hidden>
 <header class="bar"><button class="back" id="oback" aria-label="Zpět">←</button><h1>Poker five-card draw</h1><div class="icons"><button id="osfx"></button></div></header>
 <div class="body">
+<div class="lvl" id="o-menu"><p>Zápas proti protihráči. Vyhrává ten, kdo tomu druhému vezme všechny body.</p>
+<button class="big" id="o-go">Hrát</button></div>
+<div id="o-play" hidden>
 <div id="o-table">
 <div>Protihráč: <b id="o-cchips"></b> bodů</div>
 <div class="o-hand" id="o-cpu"></div>
@@ -419,16 +424,11 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <button class="big alt" id="o-help">Kombinace</button>
 </div>
 </div>
+</div>
 <dialog id="ocombos">
 <h2>Kombinace od nejsilnější</h2>
 <ol><li>Královská postupka (10–A v jedné barvě)</li><li>Čistá postupka (pět po sobě v jedné barvě)</li><li>Poker (čtyři stejné)</li><li>Full house (trojice a pár)</li><li>Barva (pět karet v jedné barvě)</li><li>Postupka (pět po sobě)</li><li>Trojice</li><li>Dva páry</li><li>Pár</li><li>Vysoká karta</li></ol>
 <button class="big" id="ocombosx">Zavřít</button>
-</dialog>
-<dialog id="oquit">
-<h2>Ukončit hru?</h2>
-<p>Rozehraný zápas a body se neuloží.</p>
-<button class="big" id="oquitno">Ne</button>
-<button class="big alt" id="oquityes">Ano</button>
 </dialog>
 <div id="sachy" class="screen" hidden>
 <header class="bar"><button class="back" id="xxback" aria-label="Zpět">←</button><h1>Šachy</h1><div class="icons"><button id="hsfx"></button></div></header>
@@ -450,17 +450,11 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <svg id="x-board" viewBox="0 0 376 376" aria-label="Šachovnice"></svg>
 <div class="x-cap" id="x-capbot"></div>
 <button class="big" id="x-flip">Otočit šachovnici</button>
-<button class="big alt" id="x-new">Nová hra</button>
+<button class="big alt" id="x-new">Do menu hry</button>
 </div>
 </div>
 </div>
 <dialog id="xpromo"><h2>Proměna pěšce</h2><div class="x-row" id="x-prow"></div></dialog>
-<dialog id="xquit">
-<h2>Ukončit partii?</h2>
-<p>Rozehraná partie se neuloží.</p>
-<button class="big" id="xquitno">Ne</button>
-<button class="big alt" id="xquityes">Ano</button>
-</dialog>
 <div id="had" class="screen" hidden>
 <header class="bar"><button class="back" id="nback" aria-label="Zpět">←</button><h1>Had</h1><div class="icons"><button id="npause"></button><button id="nsfx"></button></div></header>
 <div class="body">
@@ -485,10 +479,8 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <div id="u-grid"></div>
 <p id="u-msg" aria-live="polite"></p>
 <div id="u-nums"></div>
-<button class="big alt" id="u-new">Nová hra</button>
+<button class="big alt" id="u-new">Do menu hry</button>
 </div></div></div>
-<dialog id="uquit"><h2>Ukončit hru?</h2><p>Rozluštěné sudoku se neuloží.</p>
-<button class="big" id="uquitno">Ne</button><button class="big alt" id="uquityes">Ano</button></dialog>
 <div id="pisk" class="screen" hidden>
 <header class="bar"><button class="back" id="vback" aria-label="Zpět">←</button><h1>Piškvorky</h1><div class="icons"><button id="vsfx"></button></div></header>
 <div class="body">
@@ -499,7 +491,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <button class="big" id="v-go">Hrát</button>
 </div>
 <div id="v-play" hidden><p id="v-msg" aria-live="polite"></p><svg id="v-board" viewBox="0 0 390 390" aria-label="Hrací plocha"></svg><p id="v-score"></p>
-<button class="big" id="v-again">Další partie</button><button class="big alt" id="v-new">Menu piškvorek</button></div>
+<button class="big" id="v-again">Další partie</button><button class="big alt" id="v-new">Do menu hry</button></div>
 </div></div>
 <div id="lode" class="screen" hidden>
 <header class="bar"><button class="back" id="bback" aria-label="Zpět">←</button><h1>Lodě</h1><div class="icons"><button id="bsfx"></button></div></header>
@@ -510,18 +502,16 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <svg id="b-enemy" viewBox="0 0 300 300" aria-label="Moře počítače"></svg>
 <p id="b-left"></p>
 <svg id="b-mine" viewBox="0 0 300 300" aria-label="Tvoje lodě"></svg>
-<button class="big" id="b-start">Začít bitvu</button><button class="big alt" id="b-shuffle">Rozmístit znovu</button><button class="big alt" id="b-new">Nová hra</button></div>
+<button class="big" id="b-start">Začít bitvu</button><button class="big alt" id="b-shuffle">Rozmístit znovu</button><button class="big alt" id="b-new">Do menu hry</button></div>
 </div></div>
-<dialog id="vquit"><h2>Ukončit hru?</h2><p>Rozehraná hra se neuloží.</p>
-<button class="big" id="vquitno">Ne</button><button class="big alt" id="vquityes">Ano</button></dialog>
 <div id="skok" class="screen" hidden>
 <header class="bar"><button class="back" id="skback" aria-label="Zpět">←</button><h1>Skákačka</h1><div class="icons"><button id="skpause"></button><button id="sksfx"></button></div></header>
 <div class="body"><div id="j2-wrap"><canvas id="sk-field" width="720" height="880" aria-label="Herní svět"></canvas>
-<div class="over" id="sk-over"><p id="sk-msg"></p><button class="big" id="sk-start">Start</button></div></div><div id="sk-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="j" aria-label="Skok">SKOK</button></div></div></div>
+<div class="over" id="sk-over"><p id="sk-msg"></p><button class="big" id="sk-cont" hidden>Pokračovat ve hře</button><button class="big" id="sk-start">Hrát</button><button class="big alt" id="sk-reset" hidden>Vymazat rekord</button></div></div><div id="sk-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="j" aria-label="Skok">SKOK</button></div></div></div>
 <div id="vesmir" class="screen" hidden>
 <header class="bar"><button class="back" id="wback" aria-label="Zpět">←</button><h1>Vesmírný lovec</h1><div class="icons"><button id="wpause"></button><button id="wsfx"></button></div></header>
 <div class="body"><div id="w-wrap"><canvas id="w-field" width="720" height="1120" aria-label="Vesmír"></canvas>
-<div class="over" id="w-over"><p id="w-msg"></p><button class="big" id="w-start">Start</button></div></div></div></div>
+<div class="over" id="w-over"><p id="w-msg"></p><button class="big" id="w-cont" hidden>Pokračovat ve hře</button><button class="big" id="w-start">Hrát</button><button class="big alt" id="w-reset" hidden>Vymazat rekord</button></div></div></div></div>
 <div id="tanky" class="screen" hidden>
 <header class="bar"><button class="back" id="tback" aria-label="Zpět">←</button><h1>Tanky</h1><div class="icons"><button id="tsfx"></button></div></header>
 <div class="body">
@@ -533,7 +523,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <canvas id="t-field" width="720" height="720" aria-label="Bojiště"></canvas>
 <label class="t-ctl"><span id="t-al"></span><button type="button" data-a="-1" aria-label="Menší úhel">−</button><input type="range" id="t-a" min="0" max="120"><button type="button" data-a="1" aria-label="Větší úhel">+</button></label>
 <label class="t-ctl"><span id="t-pl"></span><button type="button" data-p="-1" aria-label="Menší síla">−</button><input type="range" id="t-p" min="10" max="100"><button type="button" data-p="1" aria-label="Větší síla">+</button></label>
-<button class="big" id="t-fire">PAL!</button><button class="big alt" id="t-new">Nová hra</button></div>
+<button class="big" id="t-fire">PAL!</button><button class="big alt" id="t-new">Do menu hry</button></div>
 </div></div>
 <div id="mys" class="screen" hidden>
 <header class="bar"><button class="back" id="yback" aria-label="Zpět">←</button><h1>Myš a kočky</h1><div class="icons"><button id="ypause"></button><button id="ysfx"></button></div></header>
@@ -545,8 +535,10 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <div id="y-pad"><span></span><button data-d="0" aria-label="Nahoru">▲</button><span></span><button data-d="3" aria-label="Vlevo">◀</button><button data-d="2" aria-label="Dolů">▼</button><button data-d="1" aria-label="Vpravo">▶</button></div>
 <button class="big" id="y-again" hidden>Hrát znovu</button></div>
 </div></div>
-<dialog id="tquit"><h2>Ukončit bitvu?</h2><p>Rozehraná bitva se neuloží.</p>
-<button class="big" id="tquitno">Ne</button><button class="big alt" id="tquityes">Ano</button></dialog>
+<dialog id="paused"><h2 style="text-align:center">⏸ Pauza</h2>
+<button class="big" id="paused-go">Pokračovat</button></dialog>
+<dialog id="sure"><h2 id="sure-title"></h2><p id="sure-text"></p>
+<button class="big" id="sure-yes"></button><button class="big alt" id="sure-no">Zrušit</button></dialog>
 <dialog id="ghelp">
 <h2 id="gh-title" style="text-align:center"></h2>
 <p id="gh-text"></p>
@@ -583,6 +575,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <p>Najdete v ní oblíbené hry na krátkou chvíli, pro jednoho i pro více hráčů. Stačí si v úvodním menu vybrat a hrát.</p>
 <p>Děkujeme, že jste si ji vybrali.</p>
 <p>Nápovědu ke každé hře najdete přímo v ní pod otazníkem <b>?</b> vpravo nahoře.</p>
+<p>Rozehraná hra se ukládá. Po návratu pokračujete tlačítkem <b>Pokračovat ve hře</b>.</p>
 <p>Pod ozubeným kolečkem je <b>Nastavení</b>, kde můžete zkontrolovat aktualizace a zapnout nebo vypnout upozornění na novou verzi.</p>
 <hr>
 <p style="text-align:center;font-style:italic">© <span id="year"></span> Recker, verze: <span id="ver"></span><br><a href="mailto:recker@seznam.cz" style="color:inherit">recker@seznam.cz</a></p>
@@ -591,6 +584,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 <script>
 const GAMES = 18; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.38", d:"30.12.2026", t:"Všechny hry mají vlastní úvodní menu s vymazáním výsledků nebo postupu a tlačítko pauzy. Rozehraná hra se ukládá a dá se v ní pokračovat."},
   {v:"1.37", d:"30.12.2026", t:"Přidáno Nastavení (ozubené kolečko) s aktualizacemi jako v Nákupních seznamech: kontrola nové verze po spuštění i ručně, upozornění lze odložit nebo vypnout a po aktualizaci se ukáže, co se změnilo."},
   {v:"1.36", d:"30.12.2026", t:"Nová ikona aplikace (bílý herní ovladač na oranžovém pozadí)."},
   {v:"1.35", d:"30.12.2026", t:"Příprava aplikace pro telefon: tlačítko Zpět na telefonu vrací o krok zpět a obsah nezasahuje pod horní a spodní lištu."},
@@ -699,6 +693,86 @@ $("close").onclick = () => $("help").close();
 $("helpTitle").onclick = () => { if (++taps === 10) { taps = 0; $("histDialog").showModal(); $("histDialog").scrollTop = 0; } };
 $("histClose").onclick = () => $("histDialog").close();
 
+// ---- společné pro hry: uložení rozehrané hry, úvodní menu, pauza, výsledky ----
+const Hub = (() => {
+  const SAVE = "minihry.save.", TALLY = "minihry.vysledky.";
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const drop = k => { try { localStorage.removeItem(k); } catch {} };
+  const get = id => read(SAVE+id);
+  const set = (id,v) => v ? save(SAVE+id, JSON.stringify(v)) : drop(SAVE+id);
+  const games = [];
+  let paused = false, yes = null;
+  const wait = fn => paused ? setTimeout(() => wait(fn), 100) : fn();
+  const button = (cls,text) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; return b; };
+  const watch = (el,fn) => new MutationObserver(fn).observe(el, {attributes:true, attributeFilter:["hidden"]});
+  function ask(title, text, label, fn) {
+    $("sure-title").textContent = title; $("sure-text").textContent = text; $("sure-yes").textContent = label;
+    yes = fn; $("sure").showModal();
+  }
+  $("sure-yes").onclick = () => { $("sure").close(); yes(); };
+  $("sure-no").onclick = () => $("sure").close();
+  $("paused-go").onclick = () => $("paused").close();
+  $("paused").addEventListener("close", () => { paused = false; });
+  // snap: undefined = není co ukládat, null = nic rozehraného, jinak stav hry
+  const keep = () => games.forEach(g => { if (g.screen.hidden) return; const d = g.snap(); if (d !== undefined) set(g.id, d); });
+  document.addEventListener("click", () => { keep(); setTimeout(keep, 0); }, true);
+  document.addEventListener("visibilitychange", keep);
+  addEventListener("pagehide", keep);
+  setInterval(keep, 500);
+
+  function add(id, g) {
+    g.id = id; games.push(g);
+    if (!g.menu) return;
+    const info = document.createElement("div"); info.className = "res";
+    const cont = button("big", "Pokračovat ve hře"), reset = button("big alt", g.reset.label);
+    g.play.before(info, cont); g.play.after(reset);
+    const update = () => {
+      const has = !!get(id);
+      cont.hidden = !has;
+      g.play.className = has ? "big alt" : "big";
+      g.play.textContent = has ? (g.again || "Nová hra") : "Hrát";
+      info.innerHTML = g.info ? g.info() : "";
+    };
+    watch(g.menu, update); watch(g.screen, update); update();
+    cont.onclick = () => { const d = get(id); if (d) g.resume(d); };
+    let sure = false;
+    g.menu.addEventListener("click", e => {
+      if (e.target !== g.play || sure || !get(id)) return;
+      e.stopImmediatePropagation();
+      ask("Začít znovu?", "Rozehraná hra se smaže.", "Začít znovu", () => { set(id,null); sure = true; g.play.click(); sure = false; });
+    }, true);
+    reset.onclick = () => ask(g.reset.label + "?", (g.reset.text || "Smažou se uložené výsledky i rozehraná hra.") + " Nejde to vrátit.", "Ano, smazat",
+      () => { set(id,null); g.reset.fn(); update(); });
+  }
+  // obtížnost se nejdřív vybere a pak se spustí tlačítkem Hrát
+  function levels(id, menu, start) {
+    const list = [...menu.querySelectorAll("[data-l]")], key = "minihry.volba." + id;
+    let level = Math.min(2, load(key));
+    const paint = () => list.forEach(b => { const on = +b.dataset.l === level; b.className = on ? "big" : "big alt"; b.setAttribute("aria-pressed", on); });
+    list.forEach(b => b.onclick = () => { level = +b.dataset.l; save(key, level); paint(); });
+    paint();
+    const play = button("big", "Hrát"); play.onclick = () => start(level);
+    list[list.length-1].after(play);
+    return play;
+  }
+  // tlačítko pauzy pro hry na tahy
+  function pauser(screenId, playEl) {
+    const bar = $(screenId).querySelector("header.bar");
+    let icons = bar.querySelector(".icons");
+    if (!icons) { icons = document.createElement("div"); icons.className = "icons"; bar.append(icons); }
+    const b = button("", ""); b.id = screenId + "-pause"; b.setAttribute("aria-label", "Pauza"); b.title = "Pauza";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
+    b.onclick = () => { if ($("paused").open) return; paused = true; $("paused").showModal(); };
+    icons.prepend(b);
+    const update = () => { b.hidden = playEl.hidden; };
+    watch(playEl, update); update();
+  }
+  const tally = (id,label) => { const t = read(TALLY+id) || {}; t[label] = (t[label] || 0) + 1; save(TALLY+id, JSON.stringify(t)); };
+  const tallyText = id => Object.entries(read(TALLY+id) || {}).map(([k,n]) => `${k}: ${n}`).join("<br>") || "Zatím žádné.";
+  const clearTally = id => drop(TALLY+id);
+  return {get, set, drop, add, ask, wait, levels, pauser, tally, tallyText, clearTally, get paused() { return paused; }};
+})();
+
 // ---- Pexeso ----
 const r = (x,y,w,h,f,rx=0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
 const c = (x,y,q,f) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}"/>`;
@@ -748,6 +822,9 @@ function newGame() {
   deck = shuffle(chosen.concat(chosen));
   if (size % 2) deck.splice((size*size-1)/2, 0, null);
   open = []; moves = 0; score = [0,0]; turn = 0;
+  build();
+}
+function build() {
   $("board").style.gridTemplateColumns = `repeat(${size},1fr)`;
   $("board").replaceChildren(...deck.map((name,i) => {
     const b = document.createElement("button");
@@ -766,23 +843,46 @@ function flip(b, name) {
   const [x,y] = open;
   if (x.name === y.name) {
     x.b.classList.add("done"); y.b.classList.add("done"); open = []; score[turn]++; status();
-    if (score[0] + score[1] === Math.floor(size*size/2)) timer = setTimeout(finish, 700);
+    if (score[0] + score[1] === Math.floor(size*size/2)) timer = setTimeout(() => Hub.wait(finish), 700);
   } else {
     status();
-    timer = setTimeout(() => {
+    timer = setTimeout(() => Hub.wait(() => {
+      if (open.length !== 2) return;
       for (const o of open) { o.b.classList.remove("up"); o.b.textContent = "?"; o.b.setAttribute("aria-label", "karta"); }
       open = []; if (players === 2) turn = 1 - turn; status();
-    }, 1100);
+    }), 1100);
   }
 }
 function finish() {
   const [a,b] = score;
+  if (players === 1) { const k = "minihry.pexeso.best" + size; if (!load(k) || moves < load(k)) save(k, moves); }
+  else Hub.tally("pexeso", a === b ? "Remízy" : "Hráč " + (a > b ? 1 : 2));
   $("winner").textContent = players === 1 ? "Hotovo!" : a === b ? "Remíza!" : `Vyhrál hráč ${a > b ? 1 : 2}!`;
   $("scores").innerHTML = players === 1 ? `Počet tahů: ${moves}` : `Hráč 1: ${a} dvojic<br>Hráč 2: ${b} dvojic`;
   $("result").showModal();
   if (players === 1 || a !== b) confetti();
 }
 $("start").onclick = newGame; $("again").onclick = newGame;
+const pexCards = () => [...$("board").children];
+Hub.pauser("pexeso", $("play"));
+Hub.add("pexeso", {screen: $("pexeso"), menu: $("setup"), play: $("start"),
+  info: () => "<p><b>Nejméně tahů (1 hráč)</b><br>" + [4,5,6].map(n => `${n}×${n}: ${load("minihry.pexeso.best"+n) || "–"}`).join("<br>") + "</p><p><b>Výhry ve dvou</b><br>" + Hub.tallyText("pexeso") + "</p>",
+  reset: {label: "Vymazat rekordy a výsledky", fn() { [4,5,6].forEach(n => Hub.drop("minihry.pexeso.best"+n)); Hub.clearTally("pexeso"); }},
+  snap() {
+    if ($("play").hidden) return;
+    if (score[0] + score[1] === Math.floor(size*size/2) || (!moves && !open.length)) return null;
+    const done = pexCards().map((c,i) => c.classList.contains("done") ? i : -1).filter(i => i >= 0);
+    return {size, players, deck, done, moves, score, turn: open.length === 2 && players === 2 ? 1-turn : turn, one: open.length === 1 ? pexCards().indexOf(open[0].b) : -1};
+  },
+  resume(d) {
+    clearTimeout(timer);
+    ({size, players, deck, moves, score, turn} = d); open = [];
+    pick("sizes", document.querySelector(`#sizes [data-n="${size}"]`)); pick("players", document.querySelector(`#players [data-p="${players}"]`));
+    build();
+    const cards = pexCards();
+    for (const i of d.done) { cards[i].classList.add("up","done"); cards[i].innerHTML = `<svg viewBox="0 0 100 100">${PICS[deck[i]]}</svg>`; cards[i].setAttribute("aria-label", deck[i]); }
+    if (d.one >= 0) cards[d.one].click();
+  }});
 $("toSetup").onclick = showSetup;
 $("back").onclick = () => {
   if (!$("play").hidden) return showSetup();
@@ -832,7 +932,10 @@ function background() {
 
 // pos: -1 = na startu (v rohu), 0..39 = na cestě od vlastního startu, 40..43 = domeček
 let humans = 1, bots = 3, throws, seats, pieces, turn, roll, tries, moves, phase, gen = 0;
-const later = (fn, ms) => { const g = gen; setTimeout(() => { if (g === gen) fn(); }, ms); };
+const later = (fn, ms) => { const g = gen; setTimeout(() => Hub.wait(() => { if (g === gen) fn(); }), ms); };
+// poslední stav, ze kterého jde hru obnovit
+let stable = null;
+const remember = (o) => { stable = {humans, bots, seats, throws, pieces: pieces.map(a => a.slice()), turn, ...o}; };
 const abs = (q,pos) => (q*10+pos) % 40;
 const isBot = q => seats.indexOf(q) >= humans;
 const who = q => isBot(q) ? "Počítač – " + NAME[q].toLowerCase() : humans === 1 ? "Ty (červený)" : NAME[q] + " hráč";
@@ -868,6 +971,7 @@ function startTurn() {
   $("ldie").style.borderColor = COL[turn]; $("ldie").disabled = isBot(turn);
   say(who(turn) + (isBot(turn) ? " hází…" : ": hoď kostkou"));
   draw();
+  remember({phase: "roll", tries});
   if (isBot(turn)) later(throwDie, 600);
 }
 function throwDie() {
@@ -880,11 +984,17 @@ function throwDie() {
   if (!moves.length) {
     if (roll !== 6 && tries > 0) {
       say(who(turn) + `: padlo ${roll}, zbývá pokusů: ${tries}`);
+      remember({phase: "roll", tries});
       return later(() => { phase = "roll"; $("ldie").disabled = isBot(turn); if (isBot(turn)) throwDie(); }, 500);
     }
     say(who(turn) + `: padlo ${roll}, nelze táhnout`);
+    remember({phase: "roll", turn: roll !== 6 ? seats[(seats.indexOf(turn)+1) % seats.length] : turn});
     return later(endTurn, 1100);
   }
+  remember({phase: "pick", roll, tries});
+  play();
+}
+function play() {
   const same = moves.every(m => m.from === moves[0].from);
   if (isBot(turn)) later(() => move(best()), 700);
   else if (same) later(() => move(moves[0]), 450);
@@ -898,6 +1008,10 @@ function best() {
 function move(m) {
   phase = "busy"; draw();
   const q = turn;
+  // výsledek tahu se zapamatuje hned, aby šel během pohybu uložit
+  const end = pieces.map(a => a.slice()); end[q][m.i] = m.to;
+  if (m.to < 40) for (const o of seats) if (o !== q) end[o] = end[o].map(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to) ? -1 : p);
+  if (!end[q].every(p => p >= 40)) remember({phase: "roll", pieces: end, turn: roll !== 6 ? seats[(seats.indexOf(q)+1) % seats.length] : q});
   const step = () => {
     pieces[q][m.i] = pieces[q][m.i] < 0 ? 0 : pieces[q][m.i] + 1;
     draw();
@@ -921,6 +1035,7 @@ function finish(win) {
   $("lwinner").textContent = seats.length === 1 ? "Hotovo!" : isBot(win) ? "Vyhrál počítač – " + NAME[win].toLowerCase() : humans === 1 ? "Vyhrál jsi!" : `Vyhrál ${NAME[win].toLowerCase()} hráč!`;
   $("lscores").innerHTML = order.map((q,k) => `${k+1}. ${who(q)} – v domečku ${home(q)} ze 4`).join("<br>");
   if (seats.length === 1) $("lscores").textContent = `Všechny figurky jsou v domečku. Počet hodů: ${throws}`;
+  if (seats.length > 1) Hub.tally("ludo", who(win));
   $("lresult").showModal();
   if (!isBot(win)) confetti();
 }
@@ -930,10 +1045,14 @@ function newGame() {
   throws = 0;
   pieces = [0,1,2,3].map(() => [-1,-1,-1,-1]);
   turn = 0; roll = 0;
+  stable = null;
+  board();
+  startTurn();
+}
+function board() {
   $("lsetup").hidden = true; $("lplay").hidden = false;
   $("lboard").innerHTML = `<svg viewBox="0 0 ${W} ${W}" font-family="sans-serif">${background()}<g id="lpieces"></g><g id="lpick"></g></svg>`;
   $("ldie").innerHTML = die(6);
-  startTurn();
 }
 function setup() { gen++; phase = "over"; $("lresult").close(); $("lsetup").hidden = false; $("lplay").hidden = true; }
 // nejvýš 4 figurkové barvy: nepoužitelné volby počítačů zašednou
@@ -959,6 +1078,24 @@ tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(27 40) rotate(-10)"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="#fff"/>${[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].map(([a,b])=>circ(a*11,b*11,4,"#222","none",0)).join("")}</g><g transform="translate(64 34)">${pawn(0,0,COL[0])}</g><g transform="translate(84 42)">${pawn(0,0,COL[3])}</g></svg>`);
 tile.onclick = () => { setup(); $("app").hidden = true; $("ludo").hidden = false; };
 // pro testy
+Hub.pauser("ludo", $("lplay"));
+Hub.add("ludo", {screen: $("ludo"), menu: $("lsetup"), play: $("lstart"),
+  info: () => "<p><b>Výhry</b><br>" + Hub.tallyText("ludo") + "</p>",
+  reset: {label: "Vymazat výsledky", fn() { Hub.clearTally("ludo"); }},
+  snap() {
+    if ($("lplay").hidden) return;
+    if (phase === "over" || !stable || (!stable.throws && stable.pieces.every(a => a.every(p => p < 0)))) return null;
+    return stable;
+  },
+  resume(d) {
+    gen++; $("lresult").close();
+    ({humans, bots, seats, throws, turn} = d); pieces = d.pieces.map(a => a.slice()); stable = d; options(); board();
+    if (d.phase === "roll" && !d.tries) return startTurn();
+    phase = "roll"; $("ldie").style.borderColor = COL[turn]; $("ldie").disabled = isBot(turn);
+    if (d.phase === "roll") { tries = d.tries; say(who(turn) + (isBot(turn) ? " hází…" : ": hoď kostkou")); draw(); if (isBot(turn)) later(throwDie, 600); return; }
+    phase = "busy"; $("ldie").disabled = true; roll = d.roll; tries = d.tries; $("ldie").innerHTML = die(roll); moves = legal(turn, roll);
+    say(who(turn) + `: padlo ${roll}`); draw(); play();
+  }});
 window.ludo = { state: () => ({pieces, phase, turn, seats}) };
 })();
 </script>
@@ -1094,6 +1231,20 @@ tile.textContent = "Kuličky";
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 80" aria-hidden="true"><rect x="22" y="3" width="56" height="8" rx="4" fill="#b9dbee"/><path d="M28 11Q16 13 16 26V66Q16 76 28 76H72Q84 76 84 66V26Q84 13 72 11z" fill="#dff1fb"/>${ball(30,64,0,10)}${ball(50,64,1,10)}${ball(70,64,2,10)}${ball(40,47,3,10)}${ball(60,47,0,10)}${ball(50,24,1,10)}</svg>`);
 tile.onclick = () => { $("app").hidden = true; $("kulicky").hidden = false; menu(); };
 // pro testy
+Hub.add("kulicky", {screen: $("kulicky"), menu: $("ksetup"), play: $("kstart"),
+  reset: {label: "Vymazat rekord", fn() { best = startBest = 0; save("minihry.kulicky", 0); $("krec").textContent = 0; }},
+  snap() {
+    if ($("kplay").hidden) return;
+    if (state === "over" || (!score && grid.every(r => r.every(k => k === null)))) return null;
+    return {grid, piece: state === "busy" ? null : piece, next, score, startBest};
+  },
+  resume(d) {
+    $("ksetup").hidden = true; $("kplay").hidden = false; reset();
+    ({grid, next, score, startBest} = d);
+    if (d.piece) { piece = d.piece; state = "pause"; draw(); }
+    else { state = "busy"; wantPause = true; draw(); later(() => clear(1), 220); }
+    refresh();
+  }});
 window.kulicky = { state: () => ({grid, state, score, music: Snd.playing()}), put: g => { grid = g; }, clear: () => clear(1), settle };
 })();
 </script>
@@ -1234,6 +1385,18 @@ tile.textContent = "Cihličky";
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 80" aria-hidden="true">${[0,1,2].map(y => [0,1,2,3].map(x => `<rect x="${8+x*21}" y="${6+y*13}" width="19" height="11" rx="3" fill="${COL[[0,2,3][y]]}" stroke="#fff" stroke-width="1"/>`).join("")).join("")}<circle cx="58" cy="54" r="6" fill="#fff"/><rect x="28" y="68" width="44" height="9" rx="4.5" fill="#fff"/></svg>`);
 tile.onclick = () => { menu(); $("app").hidden = true; $("cihly").hidden = false; refresh(); };
 // pro testy
+Hub.add("cihly", {screen: $("cihly"), menu: $("csetup"), play: $("cstart"),
+  reset: {label: "Vymazat rekordy", fn() { [0,1,2].forEach(d => Hub.drop("minihry.cihly." + d)); menu(); }},
+  snap() {
+    if ($("cplay").hidden) return;
+    if (state === "over" || (!score && lives === 3)) return null;
+    return {diff, score, level, lives, startBest, bricks, pad, ball, st: state === "pause" ? resume : state};
+  },
+  resume(d) {
+    choose(d.diff); $("csetup").hidden = true; $("cplay").hidden = false; reset();
+    ({score, level, lives, startBest, bricks, pad, ball} = d); resume = d.st; state = "pause"; info();
+    last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); refresh();
+  }});
 window.cihly = { state: () => ({music: Snd.playing(), state, score, level, lives, bricks: bricks?.length, pad, x: ball?.x}), follow: () => movePad(ball.x + 15), clear: () => bricks.splice(1) };
 })();
 </script>
@@ -1263,7 +1426,7 @@ const WINS = [
 const names = Object.keys(PIC);
 const rnd = a => a[Math.random()*a.length|0];
 const reels = [...document.querySelectorAll(".reel")];
-let points, played, spinning, gen = 0, shown;
+let points, played, spinning, gen = 0, shown, pending = 0;
 const STOPS = [1100, 1600, 2100];
 // válec: seznam symbolů pod sebou, uprostřed okénka je ten na pozici k
 const at = k => `translateY(${17 - k*66}cqh)`;
@@ -1287,14 +1450,14 @@ function outcome() {
 }
 const show = () => { $("abody").textContent = points; $("spinBtn").disabled = spinning || points < COST; };
 function reset() {
-  gen++; points = START; played = false; spinning = false;
+  gen++; points = START; played = false; spinning = false; pending = 0;
   shown = reels.map((r,i) => { const v = [rnd(names), "seven", rnd(names)]; drum(i, v, 1); return v; });
   $("amsg").textContent = "Hodně štěstí!"; show();
 }
 function spin() {
   if (spinning || points < COST) return;
   const g = gen, res = outcome();
-  spinning = true; played = true; points -= COST; $("amsg").textContent = ""; show();
+  spinning = true; played = true; pending = res.win; points -= COST; $("amsg").textContent = ""; show();
   // symboly jedou shora dolů: od starých (na konci seznamu) k novým (na začátku)
   reels.forEach((el,i) => {
     const next = [rnd(names), res.line[i], rnd(names)];
@@ -1308,7 +1471,8 @@ function spin() {
   tick(0);
   const done = () => {
     if (g !== gen) return;
-    spinning = false; points += res.win; show();
+    spinning = false; pending = 0; points += res.win; show();
+    if (points > load("minihry.automat.best")) save("minihry.automat.best", points);
     if (res.win) {
       $("amsg").textContent = res.win >= 500 ? `JACKPOT! +${res.win}` : `Výhra +${res.win}`;
       if (res.win >= 100) confetti();
@@ -1316,17 +1480,18 @@ function spin() {
     } else $("amsg").textContent = "Tentokrát nic";
     if (points < COST) setTimeout(() => { if (g !== gen) return; Snd.sfx([330,247,165], .18); $("aovertext").textContent = "Zkusíš to znovu se 200 body?"; $("aover").showModal(); }, 900);
   };
-  setTimeout(done, STOPS[2] + 100);
+  setTimeout(() => Hub.wait(done), STOPS[2] + 100);
 }
-function leave() { reset(); $("aleave").close(); $("aover").close(); $("automat").hidden = true; $("app").hidden = false; }
+function menu() { reset(); $("aover").close(); $("a-menu").hidden = false; $("a-play").hidden = true; }
+function open() { reset(); $("a-menu").hidden = true; $("a-play").hidden = false; }
+function leave() { $("automat").hidden = true; $("app").hidden = false; }
 const refresh = () => Snd.icons("a", false, false);
 $("paytable").innerHTML = WINS.map(([sym,win]) => `<div>${sym.map(icon).join("")}${sym.length === 2 ? "<span>kdekoli</span>" : ""}<b>${win}</b></div>`).join("");
 $("spinBtn").onclick = spin;
-$("aback").onclick = () => { if (played && (spinning || points >= COST)) $("aleave").showModal(); else leave(); };
-$("astay").onclick = () => $("aleave").close();
-$("aquit").onclick = leave;
+$("aback").onclick = () => { if (!$("a-play").hidden) menu(); else leave(); };
+$("a-go").onclick = open;
 $("aagain").onclick = () => { $("aover").close(); reset(); };
-$("aexit").onclick = leave;
+$("aexit").onclick = menu;
 $("aover").oncancel = e => e.preventDefault();
 $("asfx").onclick = () => { Snd.toggleSfx(); refresh(); };
 
@@ -1334,7 +1499,16 @@ $("asfx").onclick = () => { Snd.toggleSfx(); refresh(); };
 const tile = $("grid").children[4];
 tile.textContent = "Automat";
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 70" aria-hidden="true"><rect x="3" y="8" width="94" height="54" rx="10" fill="#c62828" stroke="#e3b84f" stroke-width="3"/>${[0,1,2].map(i => `<rect x="${11+i*27}" y="17" width="24" height="36" rx="4" fill="#fff"/><svg x="${13+i*27}" y="25" width="20" height="20" viewBox="0 0 100 100">${PIC.seven}</svg>`).join("")}</svg>`);
-tile.onclick = () => { reset(); $("app").hidden = true; $("automat").hidden = false; refresh(); };
+tile.onclick = () => { menu(); $("app").hidden = true; $("automat").hidden = false; refresh(); };
+Hub.pauser("automat", $("a-play"));
+Hub.add("automat", {screen: $("automat"), menu: $("a-menu"), play: $("a-go"),
+  info: () => "<p><b>Nejvíc bodů:</b> " + (load("minihry.automat.best") || "–") + "</p>",
+  reset: {label: "Vynulovat body", text: "Smaže se rekord i rozehrané body a začne se znovu s 200.", fn() { Hub.drop("minihry.automat.best"); }},
+  snap() {
+    if ($("a-play").hidden) return;
+    return played && points + pending >= COST ? {points: points + pending} : null;
+  },
+  resume(d) { open(); points = d.points; played = true; $("amsg").textContent = ""; show(); }});
 // pro testy
 window.automat = { state: () => ({points, spinning}), outcome };
 })();
@@ -1491,11 +1665,13 @@ function frame(t) {
   if (state === "run") update(dt);
   draw(); raf = requestAnimationFrame(frame);
 }
-const refresh = () => Snd.icons("p", state === "pause", true);
+const refresh = () => Snd.icons("p", state === "pause", !$("p-play").hidden);
 const release = () => { press[0] = press[1] = false; charging = false; charge = 0; fingers.clear(); };
 function pause() { if (state !== "run") return; state = "pause"; release(); refresh(); }
 function unpause() { if (state !== "pause") return; state = "run"; last = 0; refresh(); }
-function leave() { state = "off"; cancelAnimationFrame(raf); release(); $("pover").close(); $("pinball").hidden = true; $("app").hidden = false; }
+function menu() { state = "off"; cancelAnimationFrame(raf); release(); $("pover").close(); $("p-menu").hidden = false; $("p-play").hidden = true; refresh(); }
+function open() { $("p-menu").hidden = true; $("p-play").hidden = false; reset(); refresh(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+function leave() { menu(); $("pinball").hidden = true; $("app").hidden = false; }
 // ---- ovládání: levá a pravá polovina plochy, víc prstů najednou ----
 const cv = $("pfield"), fingers = new Map();
 const sync = () => { const v = [...fingers.values()]; press[0] = v.includes(0); press[1] = v.includes(1); };
@@ -1520,7 +1696,8 @@ addEventListener("keyup", e => { if (e.key in KEYS) press[KEYS[e.key]] = false; 
 document.addEventListener("visibilitychange", () => { if (document.hidden && !$("pinball").hidden) pause(); });
 $("ppause").onclick = () => state === "pause" ? unpause() : pause();
 $("psfx").onclick = () => { Snd.toggleSfx(); refresh(); };
-$("pback").onclick = leave; $("pexit").onclick = leave;
+$("pback").onclick = () => { if (!$("p-play").hidden) menu(); else leave(); };
+$("pexit").onclick = menu; $("p-go").onclick = open;
 $("pagain").onclick = () => { $("pover").close(); reset(); refresh(); };
 $("pover").oncancel = e => e.preventDefault();
 
@@ -1528,7 +1705,16 @@ $("pover").oncancel = e => e.preventDefault();
 const tile = $("grid").children[5];
 tile.textContent = "Pinball";
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 70" aria-hidden="true"><rect x="12" y="2" width="76" height="66" rx="16" fill="#160a3a" stroke="#35f3ff" stroke-width="3"/><circle cx="35" cy="22" r="9" fill="none" stroke="#ff2bd6" stroke-width="4"/><circle cx="66" cy="22" r="9" fill="none" stroke="#ffd21f" stroke-width="4"/><circle cx="52" cy="40" r="5" fill="#fff"/><path d="M27 50L45 59M73 50L55 59" stroke="#ff2bd6" stroke-width="6" stroke-linecap="round"/></svg>`);
-tile.onclick = () => { $("app").hidden = true; $("pinball").hidden = false; reset(); refresh(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
+tile.onclick = () => { $("app").hidden = true; $("pinball").hidden = false; menu(); };
+Hub.add("pinball", {screen: $("pinball"), menu: $("p-menu"), play: $("p-go"),
+  info: () => "<p><b>Rekord:</b> " + best + "</p>",
+  reset: {label: "Vymazat rekord", fn() { best = startBest = 0; save("minihry.pinball", 0); }},
+  snap() {
+    if ($("p-play").hidden) return;
+    if (state === "over" || (!score && balls === 3)) return null;
+    return {score, balls, startBest, t: targets.map(t => t.on), lanes, ball};
+  },
+  resume(d) { open(); ({score, balls, startBest, lanes, ball} = d); targets.forEach((t,i) => t.on = d.t[i]); state = "pause"; refresh(); }});
 // pro testy
 window.pinball = { state: () => ({state, score, balls, ...ball, lane: inLane()}), sim: (sec, bot) => { for (let t = 0; t < sec && state === "run"; t += 1/60) { if (bot) { if (inLane() && !charging) charging = true; if (charging && charge > bot.power) launch(); for (const i of [0,1]) press[i] = bot.flip && (performance.tick = (performance.tick||0)+1) % 40 < 20 && ball.y > 615 && ball.y < 690 && (i ? ball.x > 180 && ball.x < 260 : ball.x <= 180 && ball.x > 96) && ball.vy > -50; } update(1/60); } return {state, score, balls, x:ball.x, y:ball.y}; } };
 })();
@@ -1612,7 +1798,7 @@ function bank(){const m=Math.floor(dist||0);if(m>counted){total+=m-counted;count
 function stats(){const f=n=>n.toLocaleString("cs-CZ");$("stats").textContent="Rekord: "+f(best)+" m · Celkem najeto: "+f(total)+" m";$("reset").disabled=!best&&!total}
 function crash(){
   bank();
-  state="over";endedAt=performance.now();navigator.vibrate?.(150);
+  state="over";endedAt=performance.now();pauseIcon();Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";navigator.vibrate?.(150);
   const m=Math.floor(dist),record=m>best;if(record){best=m;save("minihry.jizda.best",best)}
   $("title").textContent=record?"🏆 Nový rekord!":"Náraz!";$("panel").classList.add("done");if(record)confetti();
   $("info").textContent="Ujeto "+m+" m · rekord "+best+" m";
@@ -1690,22 +1876,29 @@ function frame(now){
 }
 
 /* ---- ovládání ---- */
-const screen=document.getElementById("jizda"), ask=document.getElementById("jquit");
+const screen=document.getElementById("jizda");
 const steer=d=>{if(state==="run")lane=Math.max(-1,Math.min(1,lane+d))};
 canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1)});
 addEventListener("keydown",e=>{if(screen.hidden)return;if(e.key==="ArrowLeft")steer(-1);if(e.key==="ArrowRight")steer(1)});
-const menu=()=>{reset();state="menu";$("panel").classList.remove("done");$("title").textContent="Připraveni?";$("info").textContent="Vyhýbejte se překážkám. Ťukněte vlevo nebo vpravo a bugina přejede o pruh.";$("again").hidden=true;$("start").textContent="Start";$("panel").hidden=false;stats()};
-$("start").onclick=()=>{if(performance.now()-endedAt<700)return;if(state!=="pause")reset();state="run";$("panel").hidden=true;$("panel").classList.remove("done")};
+const menu=()=>{reset();state="menu";$("panel").classList.remove("done");const has=!!Hub.get("jizda");$("cont").hidden=!has;$("start").className=has?"big alt":"big";$("title").textContent="Připraveni?";pauseIcon();$("info").textContent="Vyhýbejte se překážkám. Ťukněte vlevo nebo vpravo a bugina přejede o pruh.";$("again").hidden=true;$("start").textContent=has?"Nová jízda":"Hrát";$("panel").hidden=false;stats()};
+const go=()=>{state="run";$("panel").hidden=true;$("panel").classList.remove("done");pauseIcon()};
+const fresh=()=>{Hub.set("jizda",null);reset();go()};
+$("start").onclick=()=>{if(performance.now()-endedAt<700)return;if(state==="pause")return go();if(state==="menu"&&Hub.get("jizda"))return Hub.ask("Začít znovu?","Rozjetá jízda se smaže.","Začít znovu",fresh);fresh()};
+$("cont").onclick=()=>{const d=Hub.get("jizda");if(!d)return;reset();({lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}=d);pause()};
+function pauseIcon(){const b=document.getElementById("jpause");b.hidden=state!=="run"&&state!=="pause";b.setAttribute("aria-label",state==="pause"?"Pokračovat":"Pauza");b.title=b.getAttribute("aria-label");
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(state==="pause"?'<path d="M7 4l13 8-13 8z"/>':'<path d="M8 5v14M16 5v14"/>')+'</svg>'}
+document.getElementById("jpause").onclick=()=>{if(state==="run")pause();else if(state==="pause")go()};
+Hub.add("jizda",{screen:document.getElementById("jizda"),snap(){
+  if(state==="over")return null;if(state!=="run"&&state!=="pause")return;
+  return{lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}}});
 // odchod z aplikace nesmí po návratu skončit nárazem
 screen.addEventListener("help",()=>{if(state==="run")pause()});
-const pause=()=>{bank();state="pause";$("title").textContent="Pauza";$("info").textContent="";$("start").textContent="Pokračovat";$("again").hidden=true;$("panel").hidden=false;stats()};
+const pause=()=>{bank();state="pause";$("title").textContent="Pauza";$("info").textContent="";$("start").textContent="Pokračovat";$("again").hidden=true;$("cont").hidden=true;$("start").className="big";$("panel").hidden=false;pauseIcon();stats()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run"&&!screen.hidden)pause()});
 addEventListener("resize",()=>{if(!screen.hidden)size()});
-const leave=()=>{bank();cancelAnimationFrame(raf);state="menu";ask.close();screen.hidden=true;document.getElementById("app").hidden=false};
-document.getElementById("jback").onclick=()=>{if(state==="run")pause();if(state==="pause")ask.showModal();else leave()};
-document.getElementById("jquityes").onclick=leave;
-document.getElementById("jquitno").onclick=()=>ask.close();
-const wipe=document.getElementById("jreset"),clear=all=>{best=0;save("minihry.jizda.best",0);if(all){total=0;save("minihry.jizda.total",0)}stats();wipe.close()};
+const leave=()=>{bank();cancelAnimationFrame(raf);state="menu";screen.hidden=true;document.getElementById("app").hidden=false};
+document.getElementById("jback").onclick=()=>{if(state==="menu")return leave();bank();menu()};
+const wipe=document.getElementById("jreset"),clear=all=>{Hub.set("jizda",null);$("cont").hidden=true;$("start").className="big";if(state==="menu")$("start").textContent="Hrát";best=0;save("minihry.jizda.best",0);if(all){total=0;save("minihry.jizda.total",0)}stats();wipe.close()};
 $("reset").onclick=()=>wipe.showModal();
 document.getElementById("jresetbest").onclick=()=>clear(false);
 document.getElementById("jresetall").onclick=()=>clear(true);
@@ -1804,8 +1997,8 @@ grid.addEventListener("click",e=>{
   const i=+g.dataset.i; tiles[i]=turn(tiles[i]); Snd.sfx([330],.04); drawGrid();
   if(!lit().done)return;
   stage=1.5; say("<b>Kabel je hotový!</b> Žárovka ale ještě nesvítí."); Snd.sfx([523,659,784],.1);
-  const my=run; setTimeout(()=>{if(stage!==1.5||my!==run)return;stage=2;show();drawHouse(false);drawBox();
-    say("<b>Krok 2:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.");q("dum").querySelector(".body").scrollTop=0},1500);
+  const my=run; setTimeout(()=>Hub.wait(()=>{if(stage!==1.5||my!==run)return;stage=2;show();drawHouse(false);drawBox();
+    say("<b>Krok 2:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.");q("dum").querySelector(".body").scrollTop=0}),1500);
 });
 const at=e=>{const m=box.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p};
 const row=y=>{const i=Math.round((y-56)/gap());return i>=0&&i<L.want.length&&Math.abs(y-ys(i))<=gap()/2?i:null};
@@ -1841,11 +2034,28 @@ box.addEventListener("pointerup",e=>{
 });
 box.addEventListener("pointercancel",()=>{drag=null;drawBox()});
 const leave=()=>{stage=0;screen.hidden=true;app.hidden=false};
-q("dback").onclick=leave; q("d-menu").onclick=leave; q("d-again").onclick=()=>start(lv); q("d-next").onclick=()=>start(lv+1);
+const home=()=>{stage=0;run++;q("d-home").hidden=false;q("d-play").hidden=true};
+const open=n=>{q("d-home").hidden=true;q("d-play").hidden=false;start(n)};
+q("d-go").onclick=()=>open(Math.min(done(),LEVELS.length-1));
+q("dback").onclick=()=>{if(!q("d-play").hidden)home();else leave()}; q("d-menu").onclick=home; q("d-again").onclick=()=>start(lv); q("d-next").onclick=()=>start(lv+1);
 const tile=q("grid").children[7];
 tile.textContent="Tma v domě";tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true">'+P("M4 62 H34 Q50 62 50 46","#f5a300",6)+C(50,24,19,"#fff36b")+R(41,39,18,10,"#c9ced9",3)+P("M43 24 L47 32 L53 32 L57 24","#c98a00",3)+P("M18 24 H24 M76 24 H82 M27 6 L31 10 M73 6 L69 10","#ffd21f",4)+'</svg>');
-tile.onclick=()=>{app.hidden=true;screen.hidden=false;start(Math.min(done(),LEVELS.length-1))};
+tile.onclick=()=>{app.hidden=true;screen.hidden=false;home()};
+Hub.pauser("dum",q("d-play"));
+Hub.add("dum",{screen,menu:q("d-home"),play:q("d-go"),again:"Hrát level od začátku",
+  info:()=>`<p><b>Hotové levely:</b> ${Math.min(done(),LEVELS.length)} ze ${LEVELS.length}</p>`,
+  reset:{label:"Začít od začátku",text:"Smaže se celý postup, hotové levely se zase zamknou.",fn(){Hub.drop("minihry.dum.done")}},
+  snap(){
+    if(q("d-play").hidden||!stage)return;
+    if(stage===3||(stage===1&&tiles.join()===L.tiles.join()))return null;
+    return {lv,stage:stage===1.5?2:stage,tiles,links};
+  },
+  resume(d){
+    open(d.lv); tiles=d.tiles.slice(); links=d.links.slice();
+    if(d.stage!==2)return drawGrid();
+    stage=2;show();drawHouse(false);drawBox();say("<b>Krok 2:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.");
+  }});
 window.dum={start,state:()=>({lv,stage,tiles:tiles&&tiles.slice(),links:links&&links.slice()})};
 })();
 </script>
@@ -1909,7 +2119,7 @@ function cpuDrop(h){
 }
 
 let G=null, run=0;
-const later=(f,ms=900)=>{const my=run;setTimeout(()=>{if(my===run)f()},ms)};
+const later=(f,ms=900)=>{const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)f()}),ms)};
 const say=t=>q("o-msg").innerHTML="<span>"+t+"</span>";
 const P=["Ty","Protihráč"];
 function render(){
@@ -1932,7 +2142,7 @@ function deal(){
   Snd.sfx([300,340,380],.05); betting(0);
 }
 function betting(round){
-  G.phase="bet"; G.round=round; G.in=[0,0]; G.raises=0; G.acted=0; render();
+  G.phase="bet"; G.pending=null; G.round=round; G.in=[0,0]; G.raises=0; G.acted=0; render();
   if(!G.chips[0]||!G.chips[1])return next();   // někdo má vše v banku
   turn(G.first, `${round+1}. kolo sázek.`);
 }
@@ -1956,8 +2166,8 @@ function act(p,what){
   if(what==="call"){pay(p,c);text=p?"Protihráč dorovnal.":"Dorovnáváš."}
   if(what==="raise"){pay(p,c+r);G.raises++;text=p?(c?`Protihráč zvýšil o ${r}.`:`Protihráč vsadil ${r}.`):(c?`Zvyšuješ o ${r}.`:`Vsadil jsi ${r}.`)}
   Snd.sfx(what==="check"?[260]:[660,880],.05); G.acted++; render();
-  if(what!=="raise"&&G.acted>=2&&G.in[0]===G.in[1]){say(text);return later(next)}
-  if(what==="call"&&G.raises&&G.in[0]===G.in[1]){say(text);return later(next)}
+  if(what!=="raise"&&G.acted>=2&&G.in[0]===G.in[1]){say(text);G.pending="next";return later(next)}
+  if(what==="call"&&G.raises&&G.in[0]===G.in[1]){say(text);G.pending="next";return later(next)}
   turn(1-p,text);
 }
 function cpuBet(){
@@ -1972,6 +2182,7 @@ function cpuBet(){
   act(1,"check");
 }
 function next(){
+  G.pending=null;
   if(G.round===1)return showdown();
   G.phase="draw"; render(); say("Ťukni na karty, které chceš vyměnit (klidně všech 5).");
   drawActs();
@@ -1985,7 +2196,7 @@ function exchange(){
   G.sel.forEach(i=>G.hands[0][i]=G.deck.pop()); const mine=G.sel.size; G.sel=new Set();
   const drop=cpuDrop(G.hands[1]); drop.forEach(i=>G.hands[1][i]=G.deck.pop());
   G.phase="bet"; render(); Snd.sfx([300,340],.05);
-  say(`Vyměnil jsi ${mine}, protihráč vyměnil ${drop.length}.`); later(()=>betting(1),1800);
+  say(`Vyměnil jsi ${mine}, protihráč vyměnil ${drop.length}.`); G.pending="bet1"; later(()=>betting(1),1800);
 }
 function showdown(){
   G.shown=true; const a=score(G.hands[0]), b=score(G.hands[1]), d=cmp(a,b), pot=G.pot; G.pot=0;
@@ -1997,19 +2208,39 @@ function over(text,w){
   const lost=G.chips[0]<ANTE, won=G.chips[1]<ANTE;
   say(text+(won?"<br>🏆 <b>Vyhrál jsi celý zápas!</b>":lost?"<br><b>Došly ti body, zápas vyhrál protihráč.</b>":""));
   acts([won||lost?["Nová hra",match]:["Další hra",deal]]);
+  if(won||lost)Hub.tally("poker",won?"Ty":"Protihráč");
   if(won||lost)celebrate(q("o-table"),won?"Vyhrál jsi!":"Vyhrál protihráč","Konec zápasu",won);
 }
 const refresh=()=>Snd.icons("o",false,false);
 q("osfx").onclick=()=>{Snd.toggleSfx();refresh()};
-const leave=()=>{run++;G=null;q("oquit").close();screen.hidden=true;app.hidden=false};
-q("oback").onclick=()=>q("oquit").showModal();
-q("oquityes").onclick=leave; q("oquitno").onclick=()=>q("oquit").close();
+const leave=()=>{run++;G=null;screen.hidden=true;app.hidden=false};
+const home=()=>{run++;G=null;q("o-menu").hidden=false;q("o-play").hidden=true};
+const open=()=>{q("o-menu").hidden=true;q("o-play").hidden=false};
+q("o-go").onclick=()=>{open();match()};
+q("oback").onclick=()=>{if(!q("o-play").hidden)home();else leave()};
 q("o-help").onclick=()=>q("ocombos").showModal(); q("ocombosx").onclick=()=>q("ocombos").close();
 const tile=q("grid").children[8];
 tile.textContent="Poker\nfive-card draw"; tile.classList.add("long");
 const mini=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(.36)">${face(c).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</g>`;
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true">'+mini({r:12,s:2},8,18,-18)+mini({r:13,s:1},30,8,-4)+mini({r:14,s:0},53,8,12)+'</svg>');
-tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();match()};
+tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();home()};
+Hub.pauser("poker",q("o-play"));
+Hub.add("poker",{screen,menu:q("o-menu"),play:q("o-go"),
+  info:()=>"<p><b>Vyhrané zápasy</b><br>"+Hub.tallyText("poker")+"</p>",
+  reset:{label:"Vymazat výsledky",fn(){Hub.clearTally("poker")}},
+  snap(){
+    if(q("o-play").hidden||!G)return;
+    if(G.phase==="end"&&(G.chips[0]<ANTE||G.chips[1]<ANTE))return null;
+    return {...G,sel:[...G.sel],msg:q("o-msg").innerHTML};
+  },
+  resume(d){
+    open(); run++; const {msg,...state}=d; G={...state,sel:new Set(d.sel)}; q("o-acts").innerHTML=""; render(); q("o-msg").innerHTML=msg;
+    if(G.pending==="next")later(next);
+    else if(G.pending==="bet1")later(()=>betting(1));
+    else if(G.phase==="bet")turn(G.turn,"");
+    else if(G.phase==="draw")drawActs();
+    else acts([["Další hra",deal]]);
+  }});
 window.poker={score,cmp,cpuDrop,state:()=>G&&{phase:G.phase,round:G.round,chips:G.chips.slice(),pot:G.pot}};
 })();
 </script>
@@ -2192,7 +2423,7 @@ const piece=p=>{const w=p===p.toUpperCase(), ink=w?"#4a3418":"#e8dccb";
 const NAME={P:"pěšec",N:"jezdec",B:"střelec",R:"věž",Q:"dáma",K:"král"}, SIDE={w:"Bílý",b:"Černý"};
 
 let opt={mode:"cpu",color:"w",level:"0"}, G=null, run=0;
-const later=(f,ms)=>{const my=run;setTimeout(()=>{if(my===run)f()},ms)};
+const later=(f,ms)=>{const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)f()}),ms)};
 function paintMenu(){
   for(const [id,k] of [["x-mode","mode"],["x-color","color"],["x-level","level"]])q(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===opt[k]));
   q("x-cpu").hidden=opt.mode!=="cpu";
@@ -2233,6 +2464,7 @@ function draw(){
   else msg=(chk?"Šach! ":"")+(G.mode==="cpu"?"Jsi na tahu.":`Na tahu je ${SIDE[s.turn].toLowerCase()}.`);
   q("x-msg").textContent=msg;
   if(G.over&&!G.shown){G.shown=true;const w=s.turn==="w"?"b":"w",mat=G.over==="mat",win=mat&&(G.mode!=="cpu"||w===G.me);
+    Hub.tally("sachy",!mat?"Remízy":G.mode==="cpu"?(w===G.me?"Ty":"Počítač"):SIDE[w]);
     celebrate(board,!mat?"Remíza!":G.mode==="cpu"?(win?"Vyhrál jsi!":"Vyhrál počítač"):`Vyhrál ${SIDE[w].toLowerCase()}!`,mat?"Šach mat":"",win)}
 }
 function play(m){
@@ -2264,13 +2496,9 @@ board.addEventListener("click",e=>{
 });
 const refresh=()=>Snd.icons("h",false,false);
 q("hsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-const running=()=>G&&!G.over&&G.last;
-let after=null;
-const ask=f=>{if(running()){after=f;q("xquit").showModal()}else f()};
 const leave=()=>{run++;G=null;screen.hidden=true;app.hidden=false};
-q("xxback").onclick=()=>ask(G?menu:leave);
-q("x-new").onclick=()=>ask(menu);
-q("xquityes").onclick=()=>{q("xquit").close();after()}; q("xquitno").onclick=()=>q("xquit").close();
+q("xxback").onclick=()=>G?menu():leave();
+q("x-new").onclick=menu;
 q("x-go").onclick=begin;
 q("x-flip").onclick=()=>{G.flip=!G.flip;draw()};
 const tile=q("grid").children[9];
@@ -2278,6 +2506,19 @@ tile.textContent="Šachy";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true">'+
   `<g transform="translate(6 6) scale(.6)">${piece("N")}</g><g transform="translate(38 0) scale(.66)">${piece("k")}</g></svg>`);
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();menu()};
+Hub.pauser("sachy",q("x-play"));
+Hub.add("sachy",{screen,menu:q("x-menu"),play:q("x-go"),
+  info:()=>"<p><b>Výsledky</b><br>"+Hub.tallyText("sachy")+"</p>",
+  reset:{label:"Vymazat výsledky",fn(){Hub.clearTally("sachy")}},
+  snap(){
+    if(q("x-play").hidden||!G)return;
+    if(G.over||!G.last)return null;
+    const {s,mode,me,level,flip,last,taken,seen}=G; return {s,mode,me,level,flip,last,taken,seen};
+  },
+  resume(d){
+    run++; G={...d,sel:-1,moves:Chess.legal(d.s),over:"",busy:false};
+    q("x-menu").hidden=true; q("x-play").hidden=false; draw(); maybeCpu();
+  }});
 window.sachy={state:()=>G&&{turn:G.s.turn,over:G.over,n:G.moves.length,b:G.s.b.join(",")},moves:()=>G.moves,load:f=>{G.s=Chess.fen(f);G.moves=Chess.legal(G.s);G.over=Chess.result(G.s,{});draw()},flip:()=>G.flip};
 })();
 </script>
@@ -2334,7 +2575,7 @@ function draw(){
 const pause=()=>{stop();state="pause";queue=[];refresh();draw()};
 q("npause").onclick=()=>{if(state==="pause"){state="run";run();refresh();draw()}else if(state==="run")pause()};
 q("nsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("n-menu").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)start(+b.dataset.l)});
+
 q("n-again").onclick=()=>start(level);
 q("n-pad").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-d]");if(b){e.preventDefault();steer(+b.dataset.d)}});
 let from=null;
@@ -2350,6 +2591,18 @@ const tile=q("grid").children[10];
 tile.textContent="Had";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M8 56H38Q50 56 50 44V32Q50 20 64 20H72" fill="none" stroke="#5fe07a" stroke-width="13" stroke-linecap="round"/><circle cx="73" cy="20" r="9" fill="#5fe07a"/><circle cx="76" cy="17" r="2.500" fill="#000"/><circle cx="82" cy="52" r="10" fill="#ff4d4f"/><path d="M82 43q1-7 8-7" fill="none" stroke="#8ee08e" stroke-width="3"/></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;menu()};
+const nGo=Hub.levels("had",q("n-menu"),start);
+Hub.add("had",{screen,menu:q("n-menu"),play:nGo,
+  reset:{label:"Vymazat rekordy",fn(){[0,1,2].forEach(l=>Hub.drop(key(l)));menu()}},
+  snap(){
+    if(state==="menu")return;
+    if(state==="over"||(state==="ready"&&!score))return null;
+    return {level,snake,dir,apple,score};
+  },
+  resume(d){
+    stop();({level,snake,dir,apple,score}=d);queue=[];state="pause";
+    q("n-menu").hidden=true;q("n-play").hidden=false;q("n-again").hidden=true;q("n-pad").hidden=false;q("n-msg").textContent="";refresh();draw();
+  }});
 window.had={state:()=>({state,score,level,head:snake&&snake[0],dir,apple})};
 })();
 </script>
@@ -2383,8 +2636,9 @@ function menu(){stop();G=null;q("u-menu").hidden=false;q("u-play").hidden=true;
 function start(level){
   const p=make(level); G={level,val:p.g.slice(),full:p.full,given:p.g.map(v=>!!v),notes:[...Array(81)].map(()=>new Set()),sel:-1,pencil:false,time:0,done:false,touched:false};
   q("u-menu").hidden=true; q("u-play").hidden=false; q("u-msg").textContent=""; draw(); info();
-  stop(); timer=setInterval(()=>{if(!document.hidden&&!screen.hidden&&!document.getElementById("ghelp").open&&!G.done){G.time++;info()}},1000);
+  clock();
 }
+function clock(){stop(); timer=setInterval(()=>{if(!document.hidden&&!screen.hidden&&!document.getElementById("ghelp").open&&!Hub.paused&&!G.done){G.time++;info()}},1000)}
 const bad=i=>G.val[i]&&PEERS[i].some(j=>G.val[j]===G.val[i]);
 function draw(){
   const v=G.sel>=0?G.val[G.sel]:0;
@@ -2415,17 +2669,26 @@ const pen=document.createElement("button");pen.id="u-pen";pen.textContent="✏�
 addEventListener("keydown",e=>{if(screen.hidden||!G)return;if(e.key>="1"&&e.key<="9")enter(+e.key);if(e.key==="Backspace"&&G.sel>=0&&G.val[G.sel])enter(G.val[G.sel])});
 const refresh=()=>Snd.icons("u",false,false);
 q("usfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("u-menu").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)start(+b.dataset.l)});
-let after=null;
-const ask=f=>{if(G&&G.touched&&!G.done){after=f;q("uquit").showModal()}else f()};
 const leave=()=>{screen.hidden=true;app.hidden=false};
-q("uback").onclick=()=>ask(G?menu:leave); q("u-new").onclick=()=>ask(menu);
-q("uquityes").onclick=()=>{q("uquit").close();after()}; q("uquitno").onclick=()=>q("uquit").close();
+q("uback").onclick=()=>G?menu():leave(); q("u-new").onclick=menu;
 const tile=q("grid").children[11];
 tile.textContent="Sudoku";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 70 70" aria-hidden="true"><rect x="5" y="5" width="60" height="60" rx="4" fill="#fff"/><path d="M25 5V65M45 5V65M5 25H65M5 45H65" stroke="#1b2440" stroke-width="2"/>'+
   [[15,15,5],[55,15,3],[35,35,7],[15,55,9],[55,55,1],[35,15,8]].map(([x,y,n])=>`<text x="${x}" y="${y+5}" font-size="15" font-weight="800" text-anchor="middle" fill="#1d4ed8">${n}</text>`).join("")+'</svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();menu()};
+const uGo=Hub.levels("sudoku",q("u-menu"),start);
+Hub.pauser("sudoku",q("u-play"));
+Hub.add("sudoku",{screen,menu:q("u-menu"),play:uGo,
+  reset:{label:"Vymazat časy",fn(){[0,1,2].forEach(l=>Hub.drop(key(l)));menu()}},
+  snap(){
+    if(q("u-play").hidden||!G)return;
+    if(G.done||!G.touched)return null;
+    return {...G,notes:G.notes.map(s=>[...s])};
+  },
+  resume(d){
+    G={...d,notes:d.notes.map(a=>new Set(a))};
+    q("u-menu").hidden=true;q("u-play").hidden=false;q("u-msg").textContent="";draw();info();clock();
+  }});
 window.sudoku={make,count,state:()=>G&&{val:G.val.slice(),full:G.full,given:G.given,done:G.done}};
 })();
 </script>
@@ -2503,14 +2766,14 @@ function draw(){
 function play(i){
   G.b[i]=G.turn;G.last=i;G.n++;
   const w=line(G.b,i,G.turn);
-  if(w||G.n===N*N){G.over=true;G.win=w||null;if(w)score[G.turn-1]++;first=3-first;Snd.sfx(w?[523,659,784]:[300,200],.12)}
+  if(w||G.n===N*N){Hub.tally("pisk",!w?"Remízy":who(G.turn));G.over=true;G.win=w||null;if(w)score[G.turn-1]++;first=3-first;Snd.sfx(w?[523,659,784]:[300,200],.12)}
   else{Snd.sfx([G.turn===1?520:390],.05);G.turn=3-G.turn}
   draw();
   if(G.over){const win=!!w&&(G.mode!=="cpu"||G.turn===1);
     celebrate(board,!w?"Remíza!":G.mode==="cpu"?(win?"Vyhrál jsi!":"Vyhrál počítač"):`Vyhrála ${who(G.turn).toLowerCase()}!`.replace("Vyhrála","Vyhrály"),"",win)}
   maybe();
 }
-function maybe(){if(G.over||!cpuTurn())return;const my=run;setTimeout(()=>{if(my===run)play(best(G.b,2,G.level))},400)}
+function maybe(){if(G.over||!cpuTurn())return;const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)play(best(G.b,2,G.level))}),400)}
 board.addEventListener("click",e=>{
   if(!G||G.over||cpuTurn())return;
   const r=board.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*N),y=Math.floor((e.clientY-r.top)/r.height*N),i=y*N+x;
@@ -2518,16 +2781,23 @@ board.addEventListener("click",e=>{
 });
 const refresh=()=>Snd.icons("v",false,false);
 q("vsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-let after=null;
-const ask=f=>{if(G&&!G.over&&G.n){after=f;q("vquit").dataset.by="";q("vquit").showModal()}else f()};
 const leave=()=>{run++;G=null;screen.hidden=true;app.hidden=false};
-q("vback").onclick=()=>ask(G?menu:leave); q("v-new").onclick=()=>ask(menu);
-q("vquityes").onclick=()=>{const own=q("vquit").dataset.by!=="b";q("vquit").close();if(own&&after)after()}; q("vquitno").onclick=()=>q("vquit").close();
+q("vback").onclick=()=>G?menu():leave(); q("v-new").onclick=menu;
 q("v-go").onclick=()=>{score=[0,0];first=1;begin()}; q("v-again").onclick=begin;
 const tile=q("grid").children[12];
 tile.textContent="Piškvorky";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 70 70" aria-hidden="true"><rect x="5" y="5" width="60" height="60" rx="5" fill="#fbfaf3"/><path d="M25 5V65M45 5V65M5 25H65M5 45H65" stroke="#a9bddb" stroke-width="2"/><path d="M9 9l12 12m0-12L9 21M29 29l12 12m0-12L29 41M49 49l12 12m0-12L49 61" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/><g fill="none" stroke="#d1242f" stroke-width="4"><circle cx="55" cy="15" r="7"/><circle cx="35" cy="15" r="7"/><circle cx="15" cy="55" r="7"/></g></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();menu()};
+Hub.pauser("pisk",q("v-play"));
+Hub.add("pisk",{screen,menu:q("v-menu"),play:q("v-go"),
+  info:()=>"<p><b>Výhry</b><br>"+Hub.tallyText("pisk")+"</p>",
+  reset:{label:"Vymazat výsledky",fn(){Hub.clearTally("pisk")}},
+  snap(){
+    if(q("v-play").hidden||!G)return;
+    if(G.over||!G.n)return null;
+    return {G,score,first};
+  },
+  resume(d){run++;({G,score,first}=d);q("v-menu").hidden=true;q("v-play").hidden=false;draw();maybe()}});
 window.pisk={best,state:()=>G&&{turn:G.turn,over:G.over,n:G.n,b:G.b.slice()}};
 })();
 </script>
@@ -2623,7 +2893,7 @@ function aim(s,level){
   return rnd(free);
 }
 let G=null, run=0, level=0;
-const later=(f,ms)=>{const my=run;setTimeout(()=>{if(my===run)f()},ms)};
+const later=(f,ms)=>{const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)f()}),ms)};
 function sea(s,show,last){
   const S=300/N, k=S/30;   // pole má vždy stejný rozměr, mění se jen počet políček
   let o='<rect width="300" height="300" rx="6" fill="#1f74b8"/>';
@@ -2654,7 +2924,7 @@ function setup(l){
   q("b-menu").hidden=true;q("b-play").hidden=false;say("Tohle je tvoje flotila. Můžeš ji rozmístit znovu.");draw();
 }
 const TXT={voda:"voda",["zásah"]:"zásah!",potopena:"loď potopena!"};
-function end(win){G.phase="over";G.win=win;say("");foeSvg.setAttribute("aria-label",win?"Vyhrál jsi!":"Vyhrál počítač");Snd.sfx(win?[523,659,784,1047]:[220,165,110],.14);draw();if(win)confetti()}
+function end(win){Hub.tally("lode",win?"Ty":"Počítač");G.phase="over";G.win=win;say("");foeSvg.setAttribute("aria-label",win?"Vyhrál jsi!":"Vyhrál počítač");Snd.sfx(win?[523,659,784,1047]:[220,165,110],.14);draw();if(win)confetti()}
 // výsledek velkým písmem uprostřed hrací plochy
 const banner=win=>'<rect x="20" y="96" width="260" height="108" rx="18" fill="#14213de6"/>'+
   `<text x="150" y="138" font-size="30" text-anchor="middle">${win?"🏆":"💥"}</text>`+
@@ -2678,18 +2948,29 @@ q("b-start").onclick=()=>{G.phase="me";say("Ťukni do horního moře a vystřel.
 q("b-shuffle").onclick=()=>{G.me=side();draw()};
 const refresh=()=>Snd.icons("b",false,false);
 q("bsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("b-menu").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)setup(+b.dataset.l)});
-const playing=()=>G&&(G.phase==="me"||G.phase==="foe")&&G.foe.shot.some(v=>v);
-let after=null;
-const ask=f=>{if(playing()){after=f;const d=q("vquit");d.dataset.by="b";d.showModal()}else f()};
 const leave=()=>{run++;G=null;screen.hidden=true;app.hidden=false};
 screen.addEventListener("click",e=>{if(e.target.closest("#bback,#b-new"))document.getElementById("confetti")?.remove()});
-q("bback").onclick=()=>ask(G?menu:leave); q("b-new").onclick=()=>ask(menu);
-q("vquit").addEventListener("click",e=>{const d=q("vquit");if(d.dataset.by!=="b")return;if(e.target.id==="vquityes")after();if(e.target.tagName==="BUTTON")d.dataset.by=""});
+q("bback").onclick=()=>G?menu():leave(); q("b-new").onclick=menu;
 const tile=q("grid").children[13];
 tile.textContent="Lodě";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M14 40H88L78 56H26Z" fill="#aab4c2" stroke="#2b3140" stroke-width="2"/><path d="M34 40V28H64V40M44 28V18H56V28" fill="#dbe1ea" stroke="#2b3140" stroke-width="2"/><path d="M50 18V6" stroke="#dbe1ea" stroke-width="3"/><path d="M50 6L66 10L50 14Z" fill="#ff4d4f"/><path d="M6 62q8-7 16 0t16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#8fd3ff" stroke-width="4" stroke-linecap="round"/></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();menu()};
+const bGo=Hub.levels("lode",q("b-menu"),setup);
+Hub.pauser("lode",q("b-play"));
+const pack=a=>({...a,ships:a.ships.map(c=>({c:[...c],type:c.type}))});
+const unpack=a=>({...a,ships:a.ships.map(o=>Object.assign(o.c.slice(),{type:o.type}))});
+Hub.add("lode",{screen,menu:q("b-menu"),play:bGo,
+  info:()=>"<p><b>Vyhrané bitvy</b><br>"+Hub.tallyText("lode")+"</p>",
+  reset:{label:"Vymazat výsledky",fn(){Hub.clearTally("lode")}},
+  snap(){
+    if(q("b-play").hidden||!G)return;
+    if(G.phase!=="me"&&G.phase!=="foe")return null;
+    return {level,phase:G.phase,me:pack(G.me),foe:pack(G.foe),lastMe:G.lastMe,lastFoe:G.lastFoe,msg:q("b-msg").textContent};
+  },
+  resume(d){
+    run++;level=d.level;N=SIZE[level];G={phase:d.phase,me:unpack(d.me),foe:unpack(d.foe),lastMe:d.lastMe,lastFoe:d.lastFoe};
+    q("b-menu").hidden=true;q("b-play").hidden=false;say(d.msg);draw();if(G.phase==="foe")later(foeTurn,900);
+  }});
 window.lode={fleet,fire,aim,size:()=>N,state:()=>G&&{phase:G.phase,me:G.me,foe:G.foe}};
 })();
 </script>
@@ -2795,14 +3076,27 @@ function draw(){
   c.textAlign="left";c.fillText("❤".repeat(lives),18,24);c.textAlign="center";c.fillText(dist+" m",VW/2,24);c.textAlign="right";c.fillText("Rekord "+Math.max(dist,load(KEY)||0)+" m",VW-18,24);
 }
 const refresh=()=>Snd.icons("sk",state==="pause",state==="run"||state==="pause");
-function show(msg,btn){q("sk-msg").innerHTML=msg;q("sk-start").textContent=btn;q("sk-over").hidden=false;refresh()}
+function show(msg,btn){
+  const home=state==="menu", has=home&&!!Hub.get("skok");
+  q("sk-msg").innerHTML=msg;q("sk-start").textContent=has?"Nová hra":btn;q("sk-start").className=has?"big alt":"big";
+  q("sk-cont").hidden=!has;q("sk-reset").hidden=!home;q("sk-over").hidden=false;refresh()}
+function home(){reset();state="menu";show("Doskákej co nejdál!<br>Rekord: "+(load(KEY)||0)+" m","Hrát")}
 function frame(t){
   acc+=Math.min(.05,(t-last)/1000||0);last=t;
   while(acc>=1/120){if(state==="run")step(1/120);acc-=1/120}
   draw(); raf=requestAnimationFrame(frame);
 }
 const pause=()=>{state="pause";keys={l:0,r:0,j:0};show("<b>Pauza</b>","Pokračovat")};
-q("sk-start").onclick=()=>{if(state!=="pause")reset();state="run";q("sk-over").hidden=true;refresh()};
+const go=()=>{state="run";q("sk-over").hidden=true;refresh()};
+const fresh=()=>{Hub.set("skok",null);reset();go()};
+q("sk-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("skok"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
+q("sk-cont").onclick=()=>{const d=Hub.get("skok");if(!d)return;reset();({cols,walls,foes,p,cam,dist,lives,gen,safe}=d);keys={l:0,r:0,j:0};pause()};
+q("sk-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("skok",null);Hub.drop(KEY);home()});
+Hub.add("skok",{screen,snap(){
+  if(state==="menu")return;
+  if(state==="over"||(!dist&&lives===3))return null;
+  return {cols,walls,foes,p,cam,dist,lives,gen,safe};
+}});
 q("skpause").onclick=()=>state==="run"?pause():q("sk-start").click();
 q("sksfx").onclick=()=>{Snd.toggleSfx();refresh()};
 const press=(k,v)=>{keys[k]=v;if(k==="j"&&v)buffer=.14};
@@ -2815,11 +3109,11 @@ const MAP={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"j"," ":"j"};
 addEventListener("keydown",e=>{const k=MAP[e.key];if(!screen.hidden&&k){e.preventDefault();if(!e.repeat)press(k,1)}});
 addEventListener("keyup",e=>{const k=MAP[e.key];if(!screen.hidden&&k)press(k,0)});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")pause()});
-q("skback").onclick=()=>{if(dist>(load(KEY)||0))save(KEY,dist);cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
+q("skback").onclick=()=>{if(dist>(load(KEY)||0))save(KEY,dist);if(state!=="menu")return home();cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
 const tile=q("grid").children[14];
 tile.textContent="Skákačka";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M2 58H36V70H2ZM64 50H98V70H64Z" fill="#9a5b2e"/><path d="M2 58H36v6H2ZM64 50H98v6H64Z" fill="#6fd35a"/><path d="M20 46Q40 4 72 30" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/><rect x="38" y="24" width="22" height="16" rx="6" fill="#1e88e5"/><rect x="36" y="9" width="27" height="19" rx="9" fill="#7cc4ff"/><rect x="43" y="13" width="18" height="10" rx="4" fill="#0d1b2a"/><circle cx="49" cy="18" r="2.500" fill="#7fffd4"/><circle cx="56" cy="18" r="2.500" fill="#7fffd4"/><path d="M49 9L45 3" stroke="#263238" stroke-width="2"/><circle cx="45" cy="3" r="3" fill="#ffca28"/><rect x="39" y="39" width="8" height="8" rx="3" fill="#263238"/><rect x="53" y="37" width="8" height="8" rx="3" fill="#263238"/></svg>');
-tile.onclick=()=>{app.hidden=true;screen.hidden=false;reset();state="menu";show("Doskákej co nejdál!<br>Rekord: "+(load(KEY)||0)+" m","Start");cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
+tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
 window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on}),
   // pro zkoušky: automat drží vpravo a skáče před překážkou
   bot:n=>{state="run";keys={l:0,r:1,j:0};for(let k=0;k<n&&state==="run";k++){const i=Math.floor((p.x+PW+10)/T),h=top(Math.floor((p.x+PW/2)/T)),ahead=top(i);
@@ -2917,14 +3211,27 @@ function draw(){
   if(noteT>0){c.textAlign="center";c.fillStyle="#ffe14d";c.font="bold 19px system-ui,sans-serif";c.fillText(note,VW/2,VH*.36)}
 }
 const refresh=()=>Snd.icons("w",state==="pause",state==="run"||state==="pause");
-function show(msg,btn){q("w-msg").innerHTML=msg;q("w-start").textContent=btn;q("w-over").hidden=false;refresh()}
+function show(msg,btn){
+  const home=state==="menu", has=home&&!!Hub.get("vesmir");
+  q("w-msg").innerHTML=msg;q("w-start").textContent=has?"Nová hra":btn;q("w-start").className=has?"big alt":"big";
+  q("w-cont").hidden=!has;q("w-reset").hidden=!home;q("w-over").hidden=false;refresh()}
+function home(){reset();state="menu";show("Sestřel co nejvíc lodí. Táhni prstem, loď střílí sama.<br>Rekord: "+(load(KEY)||0),"Hrát")}
 function frame(t){
   acc+=Math.min(.05,(t-last)/1000||0);last=t;
   while(acc>=1/60){if(state==="run")step(1/60);acc-=1/60}
   draw();raf=requestAnimationFrame(frame);
 }
 const pause=()=>{state="pause";show("<b>Pauza</b>","Pokračovat")};
-q("w-start").onclick=()=>{if(state!=="pause")reset();state="run";q("w-over").hidden=true;refresh()};
+const go=()=>{state="run";q("w-over").hidden=true;refresh()};
+const fresh=()=>{Hub.set("vesmir",null);reset();go()};
+q("w-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("vesmir"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
+q("w-cont").onclick=()=>{const d=Hub.get("vesmir");if(!d)return;reset();({ship,shots,foes,bullets,hits,score,lives,safe,fire,spawn,nextBoss}=d);boss=foes.find(f=>f.boss)||null;pause()};
+q("w-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("vesmir",null);Hub.drop(KEY);home()});
+Hub.add("vesmir",{screen,snap(){
+  if(state==="menu")return;
+  if(state==="over"||(!hits&&lives===3))return null;
+  return {ship,shots,foes,bullets,hits,score,lives,safe,fire,spawn,nextBoss};
+}});
 q("wpause").onclick=()=>state==="run"?pause():q("w-start").click();
 q("wsfx").onclick=()=>{Snd.toggleSfx();refresh()};
 const move=(dx,dy)=>{ship.x=Math.max(20,Math.min(VW-20,ship.x+dx));ship.y=Math.max(60,Math.min(VH-24,ship.y+dy))};
@@ -2934,11 +3241,11 @@ cv.addEventListener("pointermove",e=>{if(!from||state!=="run")return;const k=VH/
 for(const t of ["pointerup","pointercancel"])cv.addEventListener(t,()=>from=null);
 addEventListener("keydown",e=>{if(screen.hidden||state!=="run")return;const d={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]}[e.key];if(d){e.preventDefault();move(...d)}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")pause()});
-q("wback").onclick=()=>{if(score>(load(KEY)||0))save(KEY,score);cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
+q("wback").onclick=()=>{if(score>(load(KEY)||0))save(KEY,score);if(state!=="menu")return home();cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
 const tile=q("grid").children[15];
 tile.textContent="Vesmírný lovec";tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><g fill="#fff"><circle cx="12" cy="14" r="1.500"/><circle cx="84" cy="40" r="1.500"/><circle cx="22" cy="52" r="1"/><circle cx="90" cy="8" r="1"/></g><path d="M50 22L42 10L33 5L38 0L44 6H56L62 0L67 5L58 10Z" fill="#ef5350"/><path d="M50 28V36" stroke="#8cff66" stroke-width="4" stroke-linecap="round"/><path d="M50 38L57 54L72 64L70 70L56 65H44L30 70L28 64L43 54Z" fill="#cfd8dc"/><ellipse cx="50" cy="53" rx="3.500" ry="7" fill="#29b6f6"/></svg>');
-tile.onclick=()=>{app.hidden=true;screen.hidden=false;reset();state="menu";show("Sestřel co nejvíc lodí. Táhni prstem, loď střílí sama.<br>Rekord: "+(load(KEY)||0),"Start");cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
+tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
 window.vesmir={state:()=>({state,hits,score,lives,weapon:weapon(),tier:tier(),x:ship.x}),
   // pro zkoušky: nesmrtelná loď míří pod nejbližšího nepřítele
   bot:n=>{state="run";for(let k=0;k<n;k++){const f=foes[0];if(f)move(Math.sign(f.x-ship.x)*6,0);safe=1;step(1/60)}return {hits,score,weapon:weapon(),tier:tier()}}};
@@ -2950,7 +3257,7 @@ window.vesmir={state:()=>({state,hits,score,lives,weapon:weapon(),tier:tier(),x:
 const q=id=>document.getElementById(id), app=q("app"), screen=q("tanky"), cv=q("t-field"), c=cv.getContext("2d");
 const W=360, H=360, GR=200, K=3, COL=["#1e88e5","#e53935"];
 let opt={mode:"cpu",level:"0"}, G=null, run=0, raf=0;
-const later=(f,ms)=>{const my=run;setTimeout(()=>{if(my===run)f()},ms)};
+const later=(f,ms)=>{const my=run;setTimeout(()=>Hub.wait(()=>{if(my===run)f()}),ms)};
 const who=i=>G.mode==="cpu"?(i?"Počítač":"Ty"):(i?"Červený":"Modrý");
 const ground=(t,x)=>t[Math.max(0,Math.min(W-1,Math.round(x)))];
 function terrain(){
@@ -3019,8 +3326,8 @@ function set(k,v){
   if(k==="a")G.a[i]=Math.max(0,Math.min(120,v));else G.pow[i]=Math.max(10,Math.min(100,v));
   controls();draw();
 }
-function turn(){
-  G.phase="aim"; G.wind=Math.max(-30,Math.min(30,G.wind+(Math.random()-.5)*18));
+function turn(same){
+  G.phase="aim"; if(same!==true)G.wind=Math.max(-30,Math.min(30,G.wind+(Math.random()-.5)*18));
   const cpu=G.mode==="cpu"&&G.turn===1;
   q("t-msg").textContent=cpu?"Počítač míří…":G.mode==="cpu"?"Jsi na řadě.":`Na řadě je ${who(G.turn).toLowerCase()}.`;
   controls();draw();
@@ -3029,14 +3336,15 @@ function turn(){
 function fire(){
   if(!G||G.phase!=="aim")return;
   const i=G.turn, path=[]; const end=flight(G.t,G.x,i,G.a[i],G.pow[i],G.wind,path);
-  G.phase="fly"; G.shots+=i; controls(); Snd.sfx([180,90],.1);
+  G.phase="fly"; G.shots+=i; G.pending={p:end}; controls(); Snd.sfx([180,90],.1);
   let n=0; const my=run;
-  const anim=()=>{if(my!==run)return; n+=2;
+  const anim=()=>{if(my!==run)return; if(Hub.paused){raf=requestAnimationFrame(anim);return} n+=2;
     if(n<path.length){G.shell=path[n];G.trail=path.slice(0,n);draw();raf=requestAnimationFrame(anim)}
     else{G.shell=null;G.trail=path;explode(end)}};
   raf=requestAnimationFrame(anim);
 }
 function explode(p){
+  G.pending={next:1};
   if(!p){q("t-msg").textContent="Střela uletěla pryč.";return later(next,900)}
   const dmg=[damage(p,0),damage(p,1)];
   dmg.forEach((d,j)=>G.hp[j]=Math.max(0,G.hp[j]-d));
@@ -3045,15 +3353,17 @@ function explode(p){
   const foe=1-G.turn;
   q("t-msg").textContent=dmg[foe]?`Zásah! −${dmg[foe]}`:dmg[G.turn]?`Au, vlastní zásah! −${dmg[G.turn]}`:"Vedle.";
   let r=4; const my=run;
-  const grow=()=>{if(my!==run)return;r+=2;if(r<26){G.boom=[p[0],p[1],r];draw();raf=requestAnimationFrame(grow)}else{G.boom=null;draw();later(next,800)}};
+  const grow=()=>{if(my!==run)return;if(Hub.paused){raf=requestAnimationFrame(grow);return}r+=2;if(r<26){G.boom=[p[0],p[1],r];draw();raf=requestAnimationFrame(grow)}else{G.boom=null;draw();later(next,800)}};
   grow();
 }
 function next(){
+  G.pending=null;
   if(G.hp[0]<=0||G.hp[1]<=0){
     G.phase="over";controls();draw();
     const win=G.hp[0]>0?0:G.hp[1]>0?1:-1;
     G.result=win<0?"Remíza!":G.mode==="cpu"?(win?"Vyhrál počítač":"Vyhrál jsi!"):`Vyhrál ${who(win).toLowerCase()}!`;
     q("t-msg").textContent="";cv.setAttribute("aria-label",G.result);draw();
+    Hub.tally("tanky",win<0?"Remízy":who(win));
     if(win>=0&&!(G.mode==="cpu"&&win===1))confetti();
     Snd.sfx(win===1&&G.mode==="cpu"?[220,165]:[523,659,784,1047],.13);return;
   }
@@ -3072,16 +3382,29 @@ screen.querySelectorAll(".t-ctl button").forEach(b=>b.onclick=e=>{e.preventDefau
 q("t-fire").onclick=()=>{if(human())fire()};
 const refresh=()=>Snd.icons("t",false,false);
 q("tsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-let after=null;
-const ask=f=>{if(G&&G.phase!=="over"&&(G.hp[0]<100||G.hp[1]<100||G.shots)){after=f;q("tquit").showModal()}else f()};
 const leave=()=>{run++;G=null;screen.hidden=true;app.hidden=false};
-q("tback").onclick=()=>ask(G?menu:leave); q("t-new").onclick=()=>ask(menu);
-q("tquityes").onclick=()=>{q("tquit").close();after()}; q("tquitno").onclick=()=>q("tquit").close();
+q("tback").onclick=()=>G?menu():leave(); q("t-new").onclick=menu;
 q("t-go").onclick=begin;
 const tile=q("grid").children[16];
 tile.textContent="Tanky";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M2 70V56Q30 44 52 58T98 52V70Z" fill="#5fbf52"/><path d="M34 38L60 18" stroke="#1b1f2a" stroke-width="6" stroke-linecap="round"/><path d="M14 44Q28 24 44 44Z" fill="#ff9f43"/><rect x="8" y="42" width="44" height="10" rx="4" fill="#ffb74d"/><rect x="6" y="50" width="48" height="11" rx="5" fill="#20242e"/><g fill="#8a93a6"><circle cx="15" cy="56" r="3"/><circle cx="30" cy="56" r="3"/><circle cx="45" cy="56" r="3"/></g><circle cx="72" cy="12" r="5" fill="#111"/><path d="M84 30l3 7l8-2l-5 7l6 5l-8 1l1 8l-6-6l-6 5l2-8l-8-3l8-3l-3-8l6 5Z" fill="#ffee58"/></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;refresh();menu()};
+Hub.pauser("tanky",q("t-play"));
+Hub.add("tanky",{screen,menu:q("t-menu"),play:q("t-go"),
+  info:()=>"<p><b>Vyhrané bitvy</b><br>"+Hub.tallyText("tanky")+"</p>",
+  reset:{label:"Vymazat výsledky",fn(){Hub.clearTally("tanky")}},
+  snap(){
+    if(q("t-play").hidden||!G)return;
+    if(G.phase==="over"||(!G.shots&&!G.pending&&G.turn===0&&G.hp[0]===100&&G.hp[1]===100))return null;
+    const {shell,boom,trail,result,phase,...rest}=G; return rest;
+  },
+  resume(d){
+    run++; G={...d,shell:null,boom:null,trail:null,phase:"fly"}; cv.setAttribute("aria-label","Bojiště");
+    q("t-menu").hidden=true; q("t-play").hidden=false;
+    if(!G.pending)return turn(true);
+    controls(); draw();
+    if(G.pending.next)later(next,500);else{const p=G.pending.p;later(()=>explode(p),500)}
+  }});
 window.tanky={state:()=>G&&{phase:G.phase,turn:G.turn,hp:G.hp.slice(),mode:G.mode}};
 })();
 </script>
@@ -3195,7 +3518,6 @@ function steer(d){
 }
 q("ypause").onclick=()=>{if(state==="run")state="pause";else if(state==="pause")state="run";refresh()};
 q("ysfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("y-menu").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)start(+b.dataset.l)});
 q("y-again").onclick=()=>start(level);
 q("y-pad").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-d]");if(b){e.preventDefault();steer(+b.dataset.d)}});
 let from=null;
@@ -3210,6 +3532,18 @@ const tile=q("grid").children[17];
 tile.textContent="Myš a kočky";tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M58 30L60 8L72 20ZM96 30L94 8L82 20Z" fill="#ff8a3d"/><circle cx="77" cy="36" r="21" fill="#ff8a3d"/><g fill="#c6ff00"><circle cx="69" cy="32" r="5"/><circle cx="85" cy="32" r="5"/></g><circle cx="68" cy="32" r="2.500"/><circle cx="84" cy="32" r="2.500"/><circle cx="77" cy="43" r="3" fill="#ff8fab"/><path d="M14 56Q0 62 4 44" fill="none" stroke="#f3a6b8" stroke-width="3"/><ellipse cx="26" cy="52" rx="16" ry="11" fill="#e3e6ee"/><circle cx="33" cy="39" r="7" fill="#e3e6ee"/><circle cx="33" cy="39" r="4" fill="#f3a6b8"/><circle cx="39" cy="49" r="2"/><circle cx="43" cy="54" r="2.500" fill="#ff5c8a"/><g fill="#f6e3b4"><circle cx="52" cy="56" r="2.500"/><circle cx="62" cy="62" r="2.500"/></g></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;menu();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
+const yGo=Hub.levels("mys",q("y-menu"),start);
+Hub.add("mys",{screen,menu:q("y-menu"),play:yGo,
+  reset:{label:"Vymazat rekordy",fn(){[0,1,2].forEach(l=>Hub.drop(key(l)));menu()}},
+  snap(){
+    if(state==="menu")return;
+    if(state==="over"||(!score&&lives===3))return null;
+    return {level,food,left,mouse,cats,score,lives,round,power,combo};
+  },
+  resume(d){
+    ({level,food,left,mouse,cats,score,lives,round,power,combo}=d);wait=1;state="pause";
+    q("y-menu").hidden=true;q("y-play").hidden=false;q("y-again").hidden=true;q("y-pad").hidden=false;q("y-msg").textContent="";refresh();draw();
+  }});
 window.mys={state:()=>({state,score,lives,left,round,mouse:pos(mouse),cats:cats.map(pos),power}),
   // pro zkoušky: nesmrtelná myš jde vždy k nejbližšímu drobku
   bot:n=>{for(let k=0;k<n&&state==="run";k++){cats.forEach(x=>x.delay=Math.max(x.delay,1));
@@ -3226,7 +3560,7 @@ const HELP={
  "ludo": "Figurku nasadíte po hození šestky a po šestce házíte znovu. Když nemáte čím táhnout na cestě ani v domečku, máte tři pokusy. Soupeřova figurka, na kterou stoupnete, se vrátí na start. Na vlastní figurku stoupnout nejde. Vyhrává, kdo má jako první všechny čtyři figurky v domečku.",
  "kulicky": "Padající kuličky posouvejte, otáčejte a shazujte. Když se dotýkají čtyři a víc stejné barvy, zmizí. Hra končí, když se sklenice zaplní.",
  "cihly": "Posouvejte destičku prstem doleva a doprava a odrážejte kuličku do cihliček. Klepnutím kuličku vystřelíte. Po sestřelení všech cihliček přijde další kolo. Máte 3 životy. Obtížnost určuje počáteční rychlost kuličky a každá má vlastní rekord.",
- "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Odchodem ze hry body propadnou.",
+ "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Po odchodu ze hry vám body zůstanou.",
  "pinball": "Držte prst na hrací ploše a puštěním vystřelte kuličku. Klepnutím nebo podržením levé a pravé poloviny plochy ovládáte pálky. Máte 3 kuličky.",
  "jizda": "Vyhýbejte se překážkám ťuknutím vlevo nebo vpravo, bugina přejede o pruh. Rychlost postupně roste až na 200 km/h. Ukládá se rekord i celková ujetá vzdálenost.",
  "dum": "Ťukáním otáčejte dílky a doveďte kabel od pojistek k žárovce. Potom v rozvodné skříni zapojte vodiče podle lístku od elektrikáře.",
@@ -3333,7 +3667,7 @@ document.getElementById("gh-close").onclick=()=>dlg.close();
 <script>
 // tlačítko Zpět na telefonu (jen v aplikaci)
 (() => {
-  const BACK = {news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", ocombos:"ocombosx", aleave:"astay", jquit:"jquitno", jreset:"jresetno", oquit:"oquitno", xquit:"xquitno", uquit:"uquitno", vquit:"vquitno", tquit:"tquitno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
+  const BACK = {news:"newsok", noupd:"noupdok", update:"updno", settings:"setclose", histDialog:"histClose", help:"close", ghelp:"gh-close", sure:"sure-no", paused:"paused-go", ocombos:"ocombosx", jreset:"jresetno", lresult:"ltoSetup", kdialog:"kmenu", cdialog:"cmenu", aover:"aexit", pover:"pexit", result:"toSetup", xpromo:""};
   const app = window.Capacitor?.Plugins?.App;
   window.phoneBack = () => {
     const open = Object.keys(BACK).find(id => document.getElementById(id)?.open);
