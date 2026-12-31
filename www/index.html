@@ -242,12 +242,13 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #t-play,#y-play{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:8px}
 #t-play button.big,#y-play button.big{width:100%;margin:0}
 #t-field{width:100%;height:auto;border-radius:14px;display:block}
+#y-play{width:calc(100% + 16px);margin:0 -8px}
 #t-msg,#y-msg,#y-info{margin:0;font-weight:700;text-align:center;min-height:1.400em}
 .t-ctl{display:grid;grid-template-columns:auto 46px 1fr 46px;gap:8px;align-items:center;width:100%;font-weight:700}
 .t-ctl span{min-width:92px}
 .t-ctl button{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:22px;touch-action:manipulation}
 .t-ctl input{width:100%;min-width:0;accent-color:#1d6fdc}
-#y-field{width:100%;max-width:min(420px,calc((100vh - var(--sat) - var(--sab) - 352px)*15/19));min-width:200px;height:auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#y-field{width:100%;max-width:min(480px,calc((100vh - var(--sat) - var(--sab) - 340px)*17/19));min-width:220px;height:auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
 #y-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;flex-shrink:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #y-pad button{height:82px;border-radius:18px;border:2px solid #1d6fdc;background:var(--card);color:var(--text);font-size:34px;touch-action:none}
 
@@ -630,7 +631,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div class="lvl" id="y-menu"><p>Posbírej všechny drobky a nenech se chytit. Po snědení sýra utíkají kočky před tebou.</p><p>Vyber obtížnost:</p>
 <button class="big" data-l="0">Začátečník</button><button class="big" data-l="1">Pokročilý</button><button class="big" data-l="2">Expert</button>
 <p><b>Rekordy</b></p><p id="y-rec"></p></div>
-<div id="y-play" hidden><p id="y-info"></p><canvas id="y-field" width="600" height="760" aria-label="Bludiště"></canvas><p id="y-msg" aria-live="polite"></p>
+<div id="y-play" hidden><p id="y-info"></p><canvas id="y-field" width="680" height="760" aria-label="Bludiště"></canvas><p id="y-msg" aria-live="polite"></p>
 <div id="y-pad"><span></span><button data-d="0" aria-label="Nahoru">▲</button><span></span><button data-d="3" aria-label="Vlevo">◀</button><button data-d="2" aria-label="Dolů">▼</button><button data-d="1" aria-label="Vpravo">▶</button></div>
 <button class="big" id="y-again" hidden>Hrát znovu</button></div>
 </div></div>
@@ -749,6 +750,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.55", d:"1.1.2027", t:"Myš a kočky: pět různých map a širší hrací pole."},
   {v:"1.54", d:"31.12.2026", t:"Vesmírný lovec se jmenuje Vesmírná bitva a má nové bojové lodě."},
   {v:"1.53", d:"31.12.2026", t:"Automat: zvuk zastavení válce zazní hned, když symbol dojede na místo."},
   {v:"1.52", d:"31.12.2026", t:"Bláznivá jízda: tři vozy (bugina, auto a sporťák), cíl na 6500 m a odemykání dalších vozů."},
@@ -3816,20 +3818,28 @@ window.tanky={state:()=>G&&{phase:G.phase,turn:G.turn,hp:G.hp.slice(),mode:G.mod
 /* ---- Myš a kočky ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("mys"), cv=q("y-field"), c=cv.getContext("2d");
-const MAZE=["###############", "#o.....#.....o#", "#.##.#.#.#.##.#", "#....#...#....#", "##.#.##.##.#.##", "#..#.......#..#", "#.####.#.####.#", "#......#......#", "###.#.###.#.###", "....#.   .#....", "###.#.###.#.###", "#.............#", "#.##.##.##.##.#", "#o.#.......#.o#", "##.#.#####.#.##", "#....#...#....#", "#.####.#.####.#", "#.............#", "###############"], W=15, H=19, S=20, D=[[0,-1],[1,0],[0,1],[-1,0]], NAMES=["Začátečník","Pokročilý","Expert"];
+const MAPS=[
+  ["#################", "#.......#.......#", "#.###.#.#.#.###.#", "#o......#......o#", "#.#.#.#.#.#.#.#.#", "#.....#...#.....#", "###.#.#.#.#.#.###", "#.....#...#.....#", "#.#####.#.#####.#", "..#....   ....#..", "#.#.#########.#.#", "#.#...#...#...#.#", "#.###.#.#.#.###.#", "#.....#...#.....#", "#.#.###.#.###.#.#", "#o......#......o#", "#.#.#.#.#.#.#.#.#", "#.....#...#.....#", "#################"],
+  ["#################", "#...............#", "#.###.#.#.#.###.#", "#o....#...#....o#", "#.#.#.#.#.#.#.#.#", "#.....#.#.#.....#", "#.#####.#.#####.#", "#.#...........#.#", "#.#.#.#.#.#.#.#.#", ".......   .......", "#######.#.#######", "#.......#.......#", "#.#############.#", "#.#...........#.#", "#.#.#.#.#.#.#.#.#", "#o..#.#.#.#.#..o#", "#.#.#.#.#.#.#.#.#", "#.......#.......#", "#################"],
+  ["#################", "#...#.......#...#", "#.#.#.#.#.#.#.#.#", "#o#...#.#.#...#o#", "#.#####.#.#####.#", "#...............#", "#.#############.#", "#.....#...#.....#", "#####.#.#.#.#####", ".......   .......", "#.#####.#.#####.#", "#.......#.......#", "#.###.#.#.#.###.#", "#.....#...#.....#", "#.#####.#.#####.#", "#o#...#.#.#...#o#", "#.#.#.#.#.#.#.#.#", "#...#...#...#...#", "#################"],
+  ["#################", "#.......#.......#", "#.#.###.#.###.#.#", "#o#...........#o#", "#.#####.#.#####.#", "#...#.......#...#", "#.#.#.#.#.#.#.#.#", "#.#...#.#.#...#.#", "#.#.###.#.###.#.#", "......#   #......", "#.###.#.#.#.###.#", "#.#...#...#...#.#", "#.#.###.#.###.#.#", "#...#.......#...#", "#.#.#.#####.#.#.#", "#o......#......o#", "#.###.#.#.#.###.#", "#.......#.......#", "#################"],
+  ["#################", "#...#...#...#...#", "#.#.#.#.#.#.#.#.#", "#o..#.#...#.#..o#", "#.###.#.#.#.###.#", "#.....#.#.#.....#", "###.###.#.###.###", "#.....#...#.....#", "#.#.#.#.#.#.#.#.#", "..#.#..   ..#.#..", "#.#.#########.#.#", "#...............#", "###.###.#.###.###", "#...#.......#...#", "#.###.#.#.#.###.#", "#o#.....#.....#o#", "#.#.#.#.#.#.#.#.#", "#...#...#...#...#", "#################"]
+], W=17, H=19, S=20, D=[[0,-1],[1,0],[0,1],[-1,0]], NAMES=["Začátečník","Pokročilý","Expert"];
 const CATS=[2,3,4], CSPEED=[3.900,4.800,5.600], MSPEED=5.800, POWER=[8,6,4], FUR=["#ff8a3d","#8e8e9e","#4a4a55","#d9b38c"];
 const key=l=>"minihry.mys."+l;
-let level=0, food, left, mouse, cats, score, lives, round, power, combo, state="menu", wait=0, raf=0, last=0, acc=0;
+let level=0, map=0, MAZE=MAPS[0], food, left, mouse, cats, score, lives, round, power, combo, state="menu", wait=0, raf=0, last=0, acc=0;
 const free=(x,y)=>y>=0&&y<H&&MAZE[y][(x+W)%W]!=="#";
 const ent=(x,y,d)=>({x,y,d,t:0,moving:false});
 const pos=e=>e.moving?[e.x+D[e.d][0]*e.t,e.y+D[e.d][1]*e.t]:[e.x,e.y];
-function crumbs(){food=MAZE.map(r=>[...r].map(ch=>ch==="."?1:ch==="o"?2:0));food[13][7]=0;left=food.flat().filter(v=>v).length}
+function crumbs(){food=MAZE.map(r=>[...r].map(ch=>ch==="."?1:ch==="o"?2:0));food[13][8]=0;left=food.flat().filter(v=>v).length}
 function places(){
-  mouse={...ent(7,13,3),want:3};
-  cats=[...Array(CATS[level])].map((_,i)=>({...ent([7,6,8,7][i],9,i%2?3:1),i,delay:i*3,scared:false}));
+  mouse={...ent(8,13,3),want:3};
+  cats=[...Array(CATS[level])].map((_,i)=>({...ent([8,7,9,8][i],9,i%2?3:1),i,delay:i*3,scared:false}));
   power=0; wait=1.500;
 }
-function start(l){level=l;score=0;lives=3;round=1;crumbs();places();state="run";
+// nová hra začne na náhodné mapě, každé další kolo pokračuje na následující
+const useMap=n=>{map=n%MAPS.length;MAZE=MAPS[map]};
+function start(l){level=l;score=0;lives=3;round=1;useMap(Math.random()*MAPS.length|0);crumbs();places();state="run";
   q("y-menu").hidden=true;q("y-play").hidden=false;q("y-again").hidden=true;q("y-pad").hidden=false;q("y-msg").textContent="";refresh();draw()}
 function moveEnt(e,speed,dt,choose){
   let rest=speed*dt, guard=4;
@@ -3846,7 +3856,7 @@ function eat(){
   food[mouse.y][mouse.x]=0;left--;
   if(v===2){score+=50;power=POWER[level];combo=0;cats.forEach(k=>{if(!k.delay){k.scared=true;turnBack(k)}});Snd.sfx([300,450,600],.08)}
   else{score+=10;if(left%3===0)Snd.sfx([520],.03)}
-  if(!left){round++;Snd.sfx([523,659,784,1047],.12);crumbs();places();q("y-msg").textContent=`Kolo ${round}!`}
+  if(!left){round++;Snd.sfx([523,659,784,1047],.12);useMap(map+1);crumbs();places();q("y-msg").textContent=`Kolo ${round}!`}
 }
 function turnBack(e){if(!e.moving)return;e.x=(e.x+D[e.d][0]+W)%W;e.y+=D[e.d][1];e.t=1-e.t;e.d=(e.d+2)%4}
 function steerMouse(e){
@@ -3877,7 +3887,7 @@ function step(dt){
     moveEnt(k,CSPEED[level]*fast*(k.scared?.55:1),dt,steerCat);
     const a=pos(mouse),b=pos(k);
     if(Math.hypot(a[0]-b[0],a[1]-b[1])<.7){
-      if(k.scared){score+=200*2**combo++;Object.assign(k,ent(7,9,1),{scared:false,delay:4});Snd.sfx([800,1100],.07)}
+      if(k.scared){score+=200*2**combo++;Object.assign(k,ent(8,9,1),{scared:false,delay:4});Snd.sfx([800,1100],.07)}
       else return caught();
     }
   }
@@ -3911,7 +3921,7 @@ function draw(){
   for(const s of [-1,1]){dot(X+dy*6*s,Y+dx*6*s,4.200,"#cfd3dc");dot(X+dy*6*s,Y+dx*6*s,2.400,"#f3a6b8");dot(X+dx*5+dy*2.500*s,Y+dy*5+dx*2.500*s,1.300,"#000")}
   dot(X+dx*9.500,Y+dy*9.500,1.700,"#ff5c8a");
   q("y-info").textContent=`${"❤".repeat(lives)} · Body: ${score} · Rekord: ${Math.max(score,load(key(level))||0)}`;
-  if(state==="pause"){c.fillStyle="#14213ddd";c.fillRect(75,160,150,60);c.fillStyle="#fff";c.font="bold 30px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("Pauza",150,190)}
+  if(state==="pause"){c.fillStyle="#14213ddd";c.fillRect(95,160,150,60);c.fillStyle="#fff";c.font="bold 30px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("Pauza",170,190)}
 }
 const refresh=()=>Snd.icons("y",state==="pause",state==="run"||state==="pause");
 function frame(t){acc+=Math.min(.05,(t-last)/1000||0);last=t;while(acc>=1/60){if(state==="run")step(1/60);acc-=1/60}if(state!=="menu")draw();raf=requestAnimationFrame(frame)}
@@ -3942,10 +3952,13 @@ Hub.add("mys",{screen,menu:q("y-menu"),play:yGo,
   snap(){
     if(state==="menu")return;
     if(state==="over"||(!score&&lives===3))return null;
-    return {level,food,left,mouse,cats,score,lives,round,power,combo};
+    return {level,map,food,left,mouse,cats,score,lives,round,power,combo};
   },
   resume(d){
-    ({level,food,left,mouse,cats,score,lives,round,power,combo}=d);wait=1;state="pause";
+    ({level,food,left,mouse,cats,score,lives,round,power,combo}=d);
+    // hra uložená na staré užší mapě: body, životy a kolo zůstanou, bludiště začne znovu
+    if(d.map===undefined){useMap(0);crumbs();places()}else useMap(d.map);
+    wait=1;state="pause";
     q("y-menu").hidden=true;q("y-play").hidden=false;q("y-again").hidden=true;q("y-pad").hidden=false;q("y-msg").textContent="";refresh();draw();
   }});
 window.mys={state:()=>({state,score,lives,left,round,mouse:pos(mouse),cats:cats.map(pos),power}),
