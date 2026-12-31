@@ -75,8 +75,8 @@ dialog p{margin-bottom:10px;line-height:1.45}
 .card svg{width:88%;height:88%}
 .tile.long{font-size:19px;line-height:1.15;white-space:pre-line}
 #ludo h1{font-size:22px}
-#lboard svg{display:block;width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 210px);margin:0 auto}
-#lturn{text-align:center;font-weight:700;margin-bottom:8px;min-height:1.3em}
+#lboard svg{display:block;width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 232px);margin:0 auto}
+#lturn{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.3;height:2.6em;margin-bottom:8px;overflow:hidden}
 #ldie{display:block;margin:10px auto 0;width:84px;height:84px;border-radius:18px;background:#fff;border:5px solid #999;padding:4px}
 #ldie svg{width:100%;height:100%}
 #ldie:disabled{cursor:default}
@@ -700,6 +700,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.46", d:"31.12.2026", t:"Drobné úpravy hry Člověče, nezlob se!"},
   {v:"1.45", d:"31.12.2026", t:"Podržení prstu už nevyvolá výběr textu ani nabídku úprav."},
   {v:"1.44", d:"31.12.2026", t:"Tlačítko zpět v hlavní nabídce se nejdřív zeptá, jestli aplikaci ukončit."},
   {v:"1.43", d:"31.12.2026", t:"V Nastavení přibyla Hlasitost v 10 krocích pro hudbu i zvuky, s ukázkou klasické hudby."},
@@ -1279,7 +1280,7 @@ $("lresult").oncancel = () => setup();
 
 // tlačítko v menu
 const tile = $("grid").children[1];
-tile.textContent = "Člověče,\nnezlob se";
+tile.textContent = "Člověče,\nnezlob se!";
 tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 70" aria-hidden="true"><g transform="translate(27 40) rotate(-10)"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="#fff"/>${[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].map(([a,b])=>circ(a*11,b*11,4,"#222","none",0)).join("")}</g><g transform="translate(64 34)">${pawn(0,0,COL[0])}</g><g transform="translate(84 42)">${pawn(0,0,COL[3])}</g></svg>`);
 tile.onclick = () => { setup(); $("app").hidden = true; $("ludo").hidden = false; };
