@@ -247,12 +247,13 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #bludiste .body{display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto}
 #bl-play{width:calc(100% + 16px);margin:0 -8px;display:flex;flex-direction:column;align-items:center;gap:8px}
 #bl-info{margin:0;font-weight:700;text-align:center}
-#bl-field{width:100%;max-width:min(480px,calc((100vh - var(--sat) - var(--sab) - 320px)*6/7));min-width:220px;height:auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bl-field{width:100%;max-width:min(480px,calc((100vh - var(--sat) - var(--sab) - 340px)*6/7));min-width:220px;height:auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
 #bl-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:420px;flex-shrink:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bl-pad button{height:66px;border-radius:16px;border:2px solid #1d6fdc;background:var(--card);color:var(--text);font-size:32px;touch-action:none}
 #bl-pad button:active{background:#1d6fdc;color:#fff}
-#bl-mini{width:66px;height:66px;max-width:none;justify-self:end;margin:0;border-radius:10px;border:2px solid #1d6fdc;box-sizing:border-box;background:#efe3c8;touch-action:none;cursor:pointer}
+#bl-mini{width:66px;height:66px;max-width:none;margin:0;border-radius:10px;border:2px solid #1d6fdc;box-sizing:border-box;background:#efe3c8;touch-action:none;cursor:pointer}
 .bl-note{font-size:14px;opacity:.75}
+#bl-mapbox{justify-self:end;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;font-weight:700;line-height:1.2}
 #bl-play .big{margin:0;width:100%;max-width:420px;flex-shrink:0}
 #t-msg,#y-msg,#y-info{margin:0;font-weight:700;text-align:center;min-height:1.400em}
 .t-ctl{display:grid;grid-template-columns:auto 46px 1fr 46px;gap:8px;align-items:center;width:100%;font-weight:700}
@@ -658,7 +659,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <button class="big" data-l="0">Začátečník</button><button class="big" data-l="1">Pokročilý</button><button class="big" data-l="2">Expert</button>
 <p class="bl-note">Začátečník: stopy na zemi a slepá mapka s tvou polohou. Pokročilý: jen mapka s polohou. Expert: mapka ukazuje jen východ.</p></div>
 <div id="bl-play" hidden><p id="bl-info"></p><canvas id="bl-field" width="360" height="420" aria-label="Pohled do bludiště"></canvas>
-<div id="bl-pad"><button data-k="l" aria-label="Otočit vlevo">↶</button><button data-k="f" aria-label="Dopředu">▲</button><button data-k="r" aria-label="Otočit vpravo">↷</button><span></span><button data-k="b" aria-label="Dozadu">▼</button><canvas id="bl-mini" width="132" height="132" role="button" aria-label="Mapa, klepnutím ji rozkliknete"></canvas></div>
+<div id="bl-pad"><button data-k="l" aria-label="Otočit vlevo">↶</button><button data-k="f" aria-label="Dopředu">▲</button><button data-k="r" aria-label="Otočit vpravo">↷</button><span></span><button data-k="b" aria-label="Dozadu">▼</button><div id="bl-mapbox"><canvas id="bl-mini" width="132" height="132" role="button" aria-label="Mapa, klepnutím ji rozkliknete"></canvas><span aria-hidden="true">Mapa</span></div></div>
 <button class="big" id="bl-again" hidden>Hrát znovu</button></div>
 </div></div>
 <div id="skokan" class="screen" hidden>
@@ -796,6 +797,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.61", d:"1.1.2027", t:"3D bludiště: pod malou mapou přibyl popisek Mapa."},
   {v:"1.60", d:"1.1.2027", t:"3D bludiště: tři obtížnosti, slepá mapka, stopy na zemi, světlo jen z lucerny a nová ruka."},
   {v:"1.59", d:"1.1.2027", t:"Bláznivá jízda: všechna auta mají stejné rozestupy překážek jako sporťák, zamknuté auto nejde vybrat."},
   {v:"1.58", d:"1.1.2027", t:"Skokan: výška skoku podle délky stisknutí, přidány levely 2 a 3, 3 životy na celou hru."},
