@@ -794,6 +794,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.59", d:"1.1.2027", t:"Bláznivá jízda: všechna auta mají stejné rozestupy překážek jako sporťák, zamknuté auto nejde vybrat."},
   {v:"1.58", d:"1.1.2027", t:"Skokan: výška skoku podle délky stisknutí, přidány levely 2 a 3, 3 životy na celou hru."},
   {v:"1.57", d:"1.1.2027", t:"Nová hra Skokan."},
   {v:"1.56", d:"1.1.2027", t:"Nová hra 3D bludiště."},
@@ -2126,7 +2127,7 @@ function pickCars(){
   $("cars").replaceChildren(...CARS.map((v,i)=>{
     const b=document.createElement("button"),open=i<unlocked;b.type="button";b.disabled=!open;b.setAttribute("aria-pressed",i===car);
     b.innerHTML='<img alt="" src="'+carImages[i]+'"><b>'+(open?"":"🔒 ")+v.name+'</b><span>max '+v.max+' km/h</span>';
-    b.onclick=()=>{car=i;save("minihry.jizda.auto",car);pickCars();stats();if(state==="over"){$("start").textContent="Jet znovu"}};
+    b.onclick=()=>{if(i>=unlocked)return;car=i;save("minihry.jizda.auto",car);pickCars();stats();if(state==="over"){$("start").textContent="Jet znovu"}};
     return b;
   }));
 }
@@ -2143,6 +2144,8 @@ function reset(){lane=0;x=0;tilt=0;speed=14;dist=0;counted=0;things=[];nextRow=4
 const bend=z=>curve*Math.max(0,z-CAR_Z)**2*.0016;
 const at=(wx,z)=>({s:F/z,x:W/2+(wx+bend(z)-x*.6)*F/z,y:HOR+CAM_H*F/z});
 
+// rychlost, jakou by v tomhle místě trati jel sporťák; podle ní je trať rozložená pro všechna auta stejně
+const trackSpeed=()=>Math.min(CARS[2].max/3.6,Math.sqrt(14*14+2*.56*dist));
 function addRow(z){
   const free=Math.floor(Math.random()*3)-1,others=[-1,0,1].filter(l=>l!==free);
   // after 4000 m some rows bring a car that changes lanes; it indicates first and is done well before it arrives
@@ -2165,10 +2168,10 @@ function update(dt){
   curve+=(curveGoal-curve)*Math.min(1,dt*.8);
   things.forEach(t=>{
     t.z-=step;
-    if(t.to!==undefined&&t.z<speed*t.when&&t.lane!==t.to)t.lane+=Math.sign(t.to-t.lane)*Math.min(dt*2,Math.abs(t.to-t.lane));
+    if(t.to!==undefined&&t.z<trackSpeed()*t.when&&t.lane!==t.to)t.lane+=Math.sign(t.to-t.lane)*Math.min(dt*2,Math.abs(t.to-t.lane));
   });
   nextRow-=step;
-  if(nextRow<=0){addRow(FAR);const hard=dist>2000;const tight=.15*Math.max(0,Math.min(1,(dist-6000)/2000));nextRow=Math.max(20,speed*(hard?.62-tight:1.15))+Math.random()*(hard?3:8)}
+  if(nextRow<=0){addRow(FAR);const hard=dist>2000;const tight=.15*Math.max(0,Math.min(1,(dist-6000)/2000));nextRow=Math.max(20,trackSpeed()*(hard?.62-tight:1.15))+Math.random()*(hard?3:8)}
   if(things.some(t=>t.z<CAR_Z+1.1&&t.z+step>CAR_Z-1.1&&Math.abs(t.lane*LANE-x)<1.45))crash();
   things=things.filter(t=>t.z>2.4);
   if(state==="run"&&CARS[car].goal&&dist>=CARS[car].goal)finish();
@@ -2283,9 +2286,9 @@ canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect()
 addEventListener("keydown",e=>{if(screen.hidden)return;if(e.key==="ArrowLeft")steer(-1);if(e.key==="ArrowRight")steer(1)});
 const menu=()=>{reset();state="menu";$("panel").classList.remove("done");const has=!!Hub.get("jizda");$("cont").hidden=!has;$("start").className=has?"big alt":"big";$("title").textContent="Připraveni?";pauseIcon();$("info").textContent="Ťukněte vlevo nebo vpravo. Dojeďte do cíle na 6500 m a odemkne se další vůz.";$("again").hidden=true;$("cars").hidden=false;pickCars();$("start").textContent=has?"Nová jízda":"Hrát";$("panel").hidden=false;stats()};
 const go=()=>{state="run";$("panel").hidden=true;$("panel").classList.remove("done");pauseIcon()};
-const fresh=()=>{Hub.set("jizda",null);reset();go()};
+const fresh=()=>{Hub.set("jizda",null);car=Math.min(car,unlocked-1);reset();go()};
 $("start").onclick=()=>{if(performance.now()-endedAt<700)return;if(state==="pause")return go();if(state==="menu"&&Hub.get("jizda"))return Hub.ask("Začít znovu?","Rozjetá jízda se smaže.","Začít znovu",fresh);fresh()};
-$("cont").onclick=()=>{const d=Hub.get("jizda");if(!d)return;reset();({lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}=d);car=d.car??2;pause()};
+$("cont").onclick=()=>{const d=Hub.get("jizda");if(!d)return;reset();({lane,x,tilt,speed,dist,things,nextRow,curve,curveGoal,curveLeft,counted}=d);car=Math.min(unlocked-1,d.car??2);pause()};
 function pauseIcon(){const b=document.getElementById("jpause");b.hidden=state!=="run"&&state!=="pause";b.setAttribute("aria-label",state==="pause"?"Pokračovat":"Pauza");b.title=b.getAttribute("aria-label");
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(state==="pause"?'<path d="M7 4l13 8-13 8z"/>':'<path d="M8 5v14M16 5v14"/>')+'</svg>'}
 document.getElementById("jpause").onclick=()=>{if(state==="run")pause();else if(state==="pause")go()};
