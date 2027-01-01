@@ -251,6 +251,8 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #bl-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:420px;flex-shrink:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bl-pad button{height:66px;border-radius:16px;border:2px solid #1d6fdc;background:var(--card);color:var(--text);font-size:32px;touch-action:none}
 #bl-pad button:active{background:#1d6fdc;color:#fff}
+#bl-mini{width:66px;height:66px;max-width:none;justify-self:end;margin:0;border-radius:10px;border:2px solid #1d6fdc;box-sizing:border-box;background:#efe3c8;touch-action:none;cursor:pointer}
+.bl-note{font-size:14px;opacity:.75}
 #bl-play .big{margin:0;width:100%;max-width:420px;flex-shrink:0}
 #t-msg,#y-msg,#y-info{margin:0;font-weight:700;text-align:center;min-height:1.400em}
 .t-ctl{display:grid;grid-template-columns:auto 46px 1fr 46px;gap:8px;align-items:center;width:100%;font-weight:700}
@@ -652,11 +654,11 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="bludiste" class="screen" hidden>
 <header class="bar"><button class="back" id="blback" aria-label="Zpět">←</button><h1>3D bludiště</h1><div class="icons"><button id="blpause"></button><button id="blsfx"></button></div></header>
 <div class="body">
-<div class="lvl" id="bl-menu"><p>Ztratil ses ve starém kamenném bludišti a stmívá se. Máš jen lucernu. Najdi cestu ven co nejrychleji.</p>
-<button class="big" id="bl-go">Hrát</button></div>
+<div class="lvl" id="bl-menu"><p>Ztratil ses ve starém kamenném bludišti a stmívá se. Máš jen lucernu. Najdi cestu ven co nejrychleji.</p><p>Vyber obtížnost:</p>
+<button class="big" data-l="0">Začátečník</button><button class="big" data-l="1">Pokročilý</button><button class="big" data-l="2">Expert</button>
+<p class="bl-note">Začátečník: stopy na zemi a slepá mapka s tvou polohou. Pokročilý: jen mapka s polohou. Expert: mapka ukazuje jen východ.</p></div>
 <div id="bl-play" hidden><p id="bl-info"></p><canvas id="bl-field" width="360" height="420" aria-label="Pohled do bludiště"></canvas>
-<div id="bl-pad"><button data-k="l" aria-label="Otočit vlevo">↶</button><button data-k="f" aria-label="Dopředu">▲</button><button data-k="r" aria-label="Otočit vpravo">↷</button><span></span><button data-k="b" aria-label="Dozadu">▼</button><span></span></div>
-<button class="big alt" id="bl-map"></button>
+<div id="bl-pad"><button data-k="l" aria-label="Otočit vlevo">↶</button><button data-k="f" aria-label="Dopředu">▲</button><button data-k="r" aria-label="Otočit vpravo">↷</button><span></span><button data-k="b" aria-label="Dozadu">▼</button><canvas id="bl-mini" width="132" height="132" role="button" aria-label="Mapa, klepnutím ji rozkliknete"></canvas></div>
 <button class="big" id="bl-again" hidden>Hrát znovu</button></div>
 </div></div>
 <div id="skokan" class="screen" hidden>
@@ -794,6 +796,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.60", d:"1.1.2027", t:"3D bludiště: tři obtížnosti, slepá mapka, stopy na zemi, světlo jen z lucerny a nová ruka."},
   {v:"1.59", d:"1.1.2027", t:"Bláznivá jízda: všechna auta mají stejné rozestupy překážek jako sporťák, zamknuté auto nejde vybrat."},
   {v:"1.58", d:"1.1.2027", t:"Skokan: výška skoku podle délky stisknutí, přidány levely 2 a 3, 3 životy na celou hru."},
   {v:"1.57", d:"1.1.2027", t:"Nová hra Skokan."},
@@ -4023,9 +4026,15 @@ window.mys={state:()=>({state,score,lives,left,round,mouse:pos(mouse),cats:cats.
 /* ---- 3D bludiště ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("bludiste"), cv=q("bl-field"), c=cv.getContext("2d");
-const MAP=["###################E#", "#.#.....#...........#", "#.#.#.###.#########.#", "#...#.......#.......#", "#.###########.#####.#", "#...#.......#.....#.#", "###.#.#####.#####.#.#", "#.#...#.....#...#.#.#", "#.#####.#####.#.#.###", "#.....#.#.....#.#...#", "#.#.#.#.#.#.###.###.#", "#.#...#...#...#...#.#", "#.#.#.#####.#####.#.#", "#.#.#...#.......#...#", "#.#.#.#.###.#.#.###.#", "#.#.#.....#.#...#...#", "#.#.#####.#####.#.###", "#.#.....#.......#...#", "#.#####.#.#########.#", "#.....#.............#", "#####################"], N=MAP.length, BEST="minihry.blud.best", W=360, H=420, T=64, PLANE=.6, HOR=H/2;
+const MAP=["###################E#", "#.#.....#...........#", "#.#.#.###.#########.#", "#...#.......#.......#", "#.###########.#####.#", "#...#.......#.....#.#", "###.#.#####.#####.#.#", "#.#...#.....#...#.#.#", "#.#####.#####.#.#.###", "#.....#.#.....#.#...#", "#.#.#.#.#.#.###.###.#", "#.#...#...#...#...#.#", "#.#.#.#####.#####.#.#", "#.#.#...#.......#...#", "#.#.#.#.###.#.#.###.#", "#.#.#.....#.#...#...#", "#.#.#####.#####.#.###", "#.#.....#.......#...#", "#.#####.#.#########.#", "#.....#.............#", "#####################"], N=MAP.length, W=360, H=420, T=64, PLANE=.6, HOR=H/2;
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 let p, time, used, moved, state="menu", shown=false, keys={}, bob=0, raf=0, last=0, step=0, dirty=true, tex=null, sky=null;
+// obtížnost 0 = stopy a mapka s polohou, 1 = mapka s polohou, 2 = mapka jen s východem
+const NAMES=["Začátečník","Pokročilý","Expert"], RES=64, M=N*RES, mask=new Uint8Array(M*M);
+let lv=0, trail=[], foot=1;
+const rk=d=>"minihry.blud.best"+d;
+// rekord z dřívější verze se hrál bez stop i mapky, patří k expertovi
+function migrate(){const old=load("minihry.blud.best");if(!old)return;if(!load(rk(2))||old<load(rk(2)))save(rk(2),old);Hub.drop("minihry.blud.best")}
 const cell=(x,y)=>x<0||y<0||x>=N||y>=N?"#":MAP[y][x];
 const blocked=(x,y)=>[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]].some(([a,b])=>cell(Math.floor(x+a),Math.floor(y+b))==="#");
 
@@ -4048,11 +4057,6 @@ function ivy(x){
     while(b<end){const na=a+rnd(-5,5),nb=b+rnd(4,7);x.strokeStyle="#3d5a22";x.lineWidth=1.3;x.beginPath();x.moveTo(a,b);x.lineTo(na,nb);x.stroke();
       for(const s of [-1,1])ell(x,na+s*rnd(2,5),nb+rnd(-2,2),3.2,2,`hsl(${rnd(90,130)},50%,${rnd(26,45)}%)`,s*.6);a=na;b=nb}}
 }
-function torch(x){
-  const g=x.createRadialGradient(32,22,2,32,22,28);g.addColorStop(0,"#ffcf6acc");g.addColorStop(1,"#ff8a0000");x.fillStyle=g;x.fillRect(0,0,T,T);
-  x.fillStyle="#2a2320";x.fillRect(27,32,10,4);x.fillStyle="#7a4a24";x.fillRect(30,28,4,18);
-  ell(x,32,22,5,9,"#ff7a00");ell(x,32,24,3,6,"#ffd23f");ell(x,32,26,1.5,3,"#fff6c0");
-}
 function gate(x){
   stones(x);
   x.save();x.beginPath();x.moveTo(8,T);x.lineTo(8,28);x.arc(32,28,24,Math.PI,0);x.lineTo(56,T);x.closePath();x.clip();
@@ -4070,7 +4074,7 @@ function ground(x){
 function textures(){
   if(tex)return;
   const wall=extra=>paint(T,T,x=>{stones(x);extra&&extra(x)});
-  tex={walls:[wall(),wall(moss),wall(),wall(ivy),wall(torch),wall(moss)],gate:paint(T,T,gate),floor:paint(T,T,ground)};
+  tex={walls:[wall(),wall(moss),wall(),wall(ivy),wall(),wall(moss)],gate:paint(T,T,gate),floor:paint(T,T,ground)};
   sky=paint(1024,HOR,x=>{
     const g=x.createLinearGradient(0,0,0,HOR);g.addColorStop(0,"#131a40");g.addColorStop(.6,"#4b3b78");g.addColorStop(1,"#f08f5a");x.fillStyle=g;x.fillRect(0,0,1024,HOR);
     for(let n=0;n<160;n++){x.fillStyle="#fff";x.globalAlpha=rnd(.2,.9);x.fillRect(rnd(0,1024),rnd(0,HOR*.55),1.5,1.5)}x.globalAlpha=1;
@@ -4082,7 +4086,9 @@ function textures(){
 
 /* ---- kreslení pohledu ---- */
 const img=c.createImageData(W,H), px=new Uint32Array(img.data.buffer), depth={};
-const shade=(v,k,fog)=>{const f=1-fog;return 0xff000000|((((v>>>16&255)*k*f+46*fog)|0)<<16)|((((v>>>8&255)*k*f+28*fog)|0)<<8)|(((v&255)*k*f+38*fog)|0)};
+const shade=(v,k,fog)=>{const f=1-fog;return 0xff000000|((((v>>>16&255)*k*f*.86+20*fog)|0)<<16)|((((v>>>8&255)*k*f*.95+11*fog)|0)<<8)|((Math.min(255,(v&255)*k*f*1.04)+12*fog)|0)};
+// lucerna svítí jen kousek před sebe
+const dark=d=>Math.min(.92,Math.max(0,(d-.7)/5.6));
 function render(){
   const dx=Math.cos(p.a), dy=Math.sin(p.a), ex=-dy*PLANE, ey=dx*PLANE;
   for(let x=0;x<W;x++){
@@ -4098,39 +4104,85 @@ function render(){
     let u=side?p.x+d*rx:p.y+d*ry;u-=Math.floor(u);
     if((!side&&rx<0)||(side&&ry>0))u=1-u;
     const exit=hit==="E", t=exit?tex.gate:tex.walls[Math.abs(mx*7+my*13+side*3+(side?sy:sx))%tex.walls.length];
-    const fog=exit?Math.min(.35,d/18):Math.min(.85,d/9), k=exit?1:side?.74:1, col=Math.min(T-1,u*T|0);
+    const fog=exit?Math.min(.3,d/18):dark(d), k=exit?1:side?.74:1, col=Math.min(T-1,u*T|0);
     const y0=Math.max(0,Math.ceil(top)), y1=Math.min(H,Math.ceil(top+h));
     const skyX=((Math.atan2(ry,rx)/(Math.PI*2)+1)*1024|0)%1024;
     for(let y=0;y<y0;y++)px[y*W+x]=sky[Math.min(HOR-1,y)*1024+skyX];
     for(let y=y0;y<y1;y++)px[y*W+x]=shade(t[Math.min(T-1,(y-top)/h*T|0)*T+col],k,fog);
     for(let y=y1;y<H;y++){
       const rd=HOR/(y-HOR+.5), wx=p.x+rx*rd, wy=p.y+ry*rd;
-      px[y*W+x]=shade(tex.floor[((wy*T)&(T-1))*T+((wx*T)&(T-1))],1,Math.min(.85,rd/9));
+      const print=lv===0&&mask[((wy*RES)|0)*M+((wx*RES)|0)];
+      px[y*W+x]=shade(print?0xff7aa8c4:tex.floor[((wy*T)&(T-1))*T+((wx*T)&(T-1))],1,dark(rd));
     }
   }
   c.putImageData(img,0,0);
   lantern();
+  mini();
   if(shown)plan();
   if(state==="pause"){c.fillStyle="#14213ddd";c.fillRect(105,180,150,60);c.fillStyle="#fff";c.font="bold 30px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("Pauza",180,210)}
 }
 // ruka ztraceného poutníka s lucernou
 function lantern(){
-  const X=288+Math.sin(bob)*5, Y=330+Math.abs(Math.cos(bob))*6;
+  const X=250+Math.sin(bob)*5, Y=326+Math.abs(Math.cos(bob))*6;
   const g=c.createRadialGradient(X,Y+26,6,X,Y+26,110);g.addColorStop(0,"#ffcc6655");g.addColorStop(1,"#ffcc6600");c.fillStyle=g;c.fillRect(X-110,Y-84,220,220);
+  const shape=(d,fill,line="#5a3420",w=1.6)=>{const p=new Path2D(d);c.fillStyle=fill;c.fill(p);c.strokeStyle=line;c.lineWidth=w;c.stroke(p)};
+  const grad=(x0,y0,x1,y1,...cols)=>{const g=c.createLinearGradient(X+x0,Y+y0,X+x1,Y+y1);cols.forEach((k,i)=>g.addColorStop(i/(cols.length-1),k));return g};
+  const limb=(pts,w,fill)=>{c.lineCap="round";c.lineJoin="round";for(const [col,wd] of [["#5a3420",w+2.6],[fill,w]]){c.strokeStyle=col;c.lineWidth=wd;c.beginPath();c.moveTo(X+pts[0][0],Y+pts[0][1]);c.quadraticCurveTo(X+pts[1][0],Y+pts[1][1],X+pts[2][0],Y+pts[2][1]);c.stroke()}};
+  const crease=(a,b,m,d,col="#8a533799",w=1.2)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X+a,Y+b);c.quadraticCurveTo(X+(a+m)/2+2,Y+(b+d)/2-2,X+m,Y+d);c.stroke()};
+  const M=(s)=>s.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>(X+ +a)+","+(Y+ +b));
+  c.save();c.translate(0,19);
   c.strokeStyle="#2a2320";c.lineWidth=3;c.beginPath();c.arc(X,Y,16,Math.PI,0);c.stroke();
   c.fillStyle="#2a2320";c.beginPath();c.roundRect(X-20,Y,40,9,3);c.fill();
   c.fillStyle="#ffd86acc";c.fillRect(X-15,Y+9,30,36);
   c.fillStyle="#ff8a00";c.beginPath();c.ellipse(X,Y+29,5,11,0,0,7);c.fill();c.fillStyle="#fff3b0";c.beginPath();c.ellipse(X,Y+33,2.5,6,0,0,7);c.fill();
   c.fillStyle="#2a2320";for(const a of [-16,-1,13])c.fillRect(X+a,Y+8,3,38);c.beginPath();c.roundRect(X-19,Y+44,38,9,3);c.fill();
-  // rukáv a ruka držící ucho lucerny
-  c.fillStyle="#3f5a3a";c.beginPath();c.moveTo(W,H);c.lineTo(W,Y+30);c.lineTo(X+30,Y-16);c.lineTo(X+12,Y+2);c.lineTo(X+62,H);c.fill();
-  c.fillStyle="#d9a074";c.beginPath();c.ellipse(X+9,Y-13,19,11,-.3,0,7);c.fill();
-  for(let i=0;i<4;i++){c.beginPath();c.ellipse(X-12+i*8,Y-13,4,9,0,0,7);c.fill();c.strokeStyle="#a86f4c";c.lineWidth=1;c.stroke()}
+  c.restore();
+  // holé předloktí
+  shape(M("M30,-34 C56,-36 92,-14 128,10 L150,90 C104,66 66,34 26,14 C22,0 24,-20 30,-34 Z"),grad(60,-30,50,36,"#edbb90","#cf9268","#955c3e"));
+  crease(48,-14,92,8,"#a86a4755",1.5);
+  // vyhrnutý rukáv
+  shape(M("M78,-26 C108,-14 140,6 175,30 L175,140 L84,140 C90,96 72,66 52,40 C58,14 66,-8 78,-26 Z"),grad(80,-20,70,90,"#5d7d54","#3f5a3a","#233522"),"#1b2a1a",2);
+  shape(M("M72,-30 C82,-30 92,-22 94,-18 C82,2 70,24 66,46 C58,48 50,42 46,36 C52,12 60,-10 72,-30 Z"),grad(55,0,85,14,"#6d8f62","#344b30"),"#1b2a1a",2);
+  crease(74,-12,62,26,"#1b2a1a88",2.5);
+  // dlaň
+  shape(M("M-8,-36 C8,-44 30,-40 36,-34 C34,-16 32,0 26,14 C14,18 0,16 -8,10 C-14,-4 -14,-24 -8,-36 Z"),grad(0,-40,30,16,"#f0bf94","#d09468","#9c6243"));
+  // prsty sevřené kolem ucha, jeden pod druhým
+  for(const [y,a,w] of [[-26,-19,12.5],[-14,-23,13],[-2,-22,12.5],[9,-17,11]]){
+    limb([[14,y-1],[a-6,y-4],[a+3,y+5]],w,grad(0,y-8,0,y+8,"#efbd92","#b9794f"));
+    crease(a+5,y-6,a+4,y+3);c.fillStyle="#ffffff26";c.beginPath();c.ellipse(X+a+1,Y+y-3,3.5,2,-.5,0,7);c.fill();
+  }
+  // palec přes ukazováček, s nehtem
+  limb([[30,-26],[10,-48],[-13,-35]],15,grad(0,-48,6,-26,"#f3c59b","#c4855b"));
+  shape(M("M-19,-36 C-18,-42 -10,-44 -6,-42 C-6,-37 -11,-32 -17,-31 C-20,-32 -20,-34 -19,-36 Z"),"#f2c9b4","#9c6243",1);
+  crease(5,-46,8,-34);crease(22,-30,26,-2,"#a86a4777",1.4);
+}
+// malá slepá mapa: východ a (kromě experta) kde stojíš
+const mm=q("bl-mini"), m2=mm.getContext("2d");
+function mini(){
+  const s=6, o=(mm.width-N*s)/2;
+  m2.fillStyle="#efe3c8";m2.fillRect(0,0,mm.width,mm.height);
+  const ex=MAP[0].indexOf("E");
+  m2.fillStyle="#2e9e3f";m2.fillRect(o+ex*s-8,o,22,22);
+  if(lv<2){m2.save();m2.translate(o+p.x*s,o+p.y*s);m2.rotate(p.a);m2.fillStyle="#e53935";m2.beginPath();m2.moveTo(15,0);m2.lineTo(-10,-11);m2.lineTo(-10,11);m2.fill();m2.restore()}
+}
+// otisk boty do mapy stop (podrážka a pata)
+function stamp([x,y,a,side]){
+  const cs=Math.cos(a), sn=Math.sin(a), cx=x-sn*.09*side, cy=y+cs*.09*side;
+  for(let j=Math.floor((cy-.18)*RES);j<=(cy+.18)*RES;j++)for(let i=Math.floor((cx-.18)*RES);i<=(cx+.18)*RES;i++){
+    const dx=(i+.5)/RES-cx, dy=(j+.5)/RES-cy, u=dx*cs+dy*sn, v=dy*cs-dx*sn;
+    if(((u-.03)/.085)**2+(v/.055)**2<=1||((u+.095)/.04)**2+(v/.045)**2<=1)mask[j*M+i]=1;
+  }
+}
+function prints(list){mask.fill(0);trail=list;for(const t of trail)stamp(t)}
+function walk(){
+  if(trail.some(([x,y])=>(x-p.x)**2+(y-p.y)**2<.1))return;
+  foot=-foot;const t=[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),foot];trail.push(t);stamp(t);
 }
 function plan(){
   const s=15, o=(W-N*s)/2, oy=(H-N*s)/2;
   c.fillStyle="#0b1020e8";c.fillRect(0,0,W,H);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){c.fillStyle=MAP[y][x]==="#"?"#b08a62":MAP[y][x]==="E"?"#6fd35a":"#efe3c8";c.fillRect(o+x*s,oy+y*s,s,s)}
+  if(lv===0){c.fillStyle="#7a4a24";for(const [x,y] of trail){c.beginPath();c.arc(o+x*s,oy+y*s,2,0,7);c.fill()}}
   c.save();c.translate(o+p.x*s,oy+p.y*s);c.rotate(p.a);c.fillStyle="#e53935";c.beginPath();c.moveTo(8,0);c.lineTo(-5,-6);c.lineTo(-5,6);c.fill();c.restore();
   c.fillStyle="#fff";c.font="bold 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("Červená šipka jsi ty, zelená je východ",W/2,oy-16);
 }
@@ -4138,16 +4190,15 @@ function plan(){
 /* ---- hra ---- */
 const refresh=()=>{Snd.icons("bl",state==="pause",state==="run"||state==="pause");dirty=true};
 function info(){
-  const t=`Čas ${fmt(time)} · ${used?"Prohraná hra (mapa)":"Rekord "+(load(BEST)?fmt(load(BEST)):"–")}`;
+  const t=`${NAMES[lv]} · Čas ${fmt(time)} · ${used?"Prohraná hra (mapa)":"Rekord "+(load(rk(lv))?fmt(load(rk(lv))):"–")}`;
   if(q("bl-info").textContent!==t)q("bl-info").textContent=t;
-  q("bl-map").textContent=shown?"Schovat mapu":used?"Ukázat mapu":"🗺️ Mapa v nouzi";
 }
-function view(){q("bl-menu").hidden=true;q("bl-play").hidden=false;q("bl-again").hidden=true;q("bl-pad").hidden=false;q("bl-map").hidden=false;shown=false;keys={};textures();info();refresh()}
-function start(){p={x:1.5,y:N-1.5,a:-Math.PI/2};time=0;used=false;moved=false;state="run";view()}
+function view(){q("bl-menu").hidden=true;q("bl-play").hidden=false;q("bl-again").hidden=true;q("bl-pad").hidden=false;shown=false;keys={};textures();info();refresh()}
+function start(level){lv=level;prints([]);p={x:1.5,y:N-1.5,a:-Math.PI/2};time=0;used=false;moved=false;state="run";view()}
 function win(){
-  state="over";shown=false;keys={};const s=Math.max(1,Math.round(time)), best=load(BEST), rec=!used&&(!best||s<best);
-  if(rec)save(BEST,s);
-  q("bl-pad").hidden=true;q("bl-map").hidden=true;q("bl-again").hidden=false;Snd.sfx(used?[392,330]:[523,659,784,1047],.14);
+  state="over";shown=false;keys={};const s=Math.max(1,Math.round(time)), best=load(rk(lv)), rec=!used&&(!best||s<best);
+  if(rec)save(rk(lv),s);
+  q("bl-pad").hidden=true;q("bl-again").hidden=false;Snd.sfx(used?[392,330]:[523,659,784,1047],.14);
   celebrate(cv,used?"Jsi venku!":rec?"Nový rekord!":"Jsi venku!",used?"S mapou: hra se počítá jako prohraná":"Čas "+fmt(s),!used);
   if(used)document.querySelector("#banner .b-icon").textContent="🗺️";
   info();refresh();
@@ -4163,6 +4214,7 @@ function update(dt){
   if(!blocked(p.x,ny)){p.y=ny;did=true}
   if(!did)return;
   moved=true;dirty=true;bob+=dt*9;
+  if(lv===0)walk();
   if((step+=dt)>.42){step=0;Snd.noise(.07,500,"lowpass",.12)}
   // konec už těsně před bránou, ať je na obrazovce vidět východ
   if([[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,b])=>cell(Math.floor(p.x+a),Math.floor(p.y+b))==="E"))win();
@@ -4175,12 +4227,12 @@ function frame(t){
   }
   raf=requestAnimationFrame(frame);
 }
-function menu(){state="menu";keys={};q("bl-menu").hidden=false;q("bl-play").hidden=true;refresh()}
+function menu(){migrate();state="menu";keys={};q("bl-menu").hidden=false;q("bl-play").hidden=true;refresh()}
 function pause(){if(state!=="run")return;state="pause";keys={};refresh()}
 q("blpause").onclick=()=>{if(state==="run")pause();else if(state==="pause"){state="run";refresh()}};
 q("blsfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("bl-again").onclick=start;
-q("bl-map").onclick=()=>{
+q("bl-again").onclick=()=>start(lv);
+q("bl-mini").onclick=()=>{
   if(state==="pause"){state="run";refresh()}
   const show=()=>{used=true;shown=!shown;info();dirty=true};
   if(used)return show();
@@ -4192,7 +4244,7 @@ for(const b of q("bl-pad").querySelectorAll("button")){
   for(const t of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(t,()=>set(false));
 }
 let from=null;
-cv.addEventListener("pointerdown",e=>{from=e.clientX;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointerdown",e=>{if(shown){shown=false;dirty=true;return}from=e.clientX;cv.setPointerCapture(e.pointerId)});
 cv.addEventListener("pointermove",e=>{if(from===null||state!=="run"||shown)return;p.a+=(e.clientX-from)*.008;from=e.clientX;dirty=true});
 for(const t of ["pointerup","pointercancel"])cv.addEventListener(t,()=>from=null);
 const KEYS={ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r"};
@@ -4205,16 +4257,18 @@ const tile=q("grid").children[20];
 tile.textContent="3D bludiště";tile.classList.add("long");
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><rect width="100" height="35" rx="6" fill="#4b3b78"/><rect y="35" width="100" height="35" rx="6" fill="#5b5045"/><path d="M0 0L34 20V50L0 70ZM100 0L66 20V50L100 70Z" fill="#a89178"/><path d="M34 20H66V50H34Z" fill="#7d6b58"/><path d="M42 50V34a8 8 0 0 1 16 0V50Z" fill="#fff3b0"/><path d="M0 23L34 30M0 47L34 40M100 23L66 30M100 47L66 40M17 10V60M83 10V60M34 30H66M34 40H42M58 40H66" stroke="#3a342f" stroke-width="1.5" fill="none"/></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;menu();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)};
-Hub.add("bludiste",{screen,menu:q("bl-menu"),play:q("bl-go"),
-  info:()=>"<p><b>Nejlepší čas:</b> "+(load(BEST)?fmt(load(BEST)):"–")+"</p>",
-  reset:{label:"Vymazat rekord",fn(){Hub.drop(BEST);menu()}},
+const go=Hub.levels("bludiste",q("bl-menu"),start);
+q("bl-menu").append(q("bl-menu").querySelector(".bl-note"));
+migrate();
+Hub.add("bludiste",{screen,menu:q("bl-menu"),play:go,
+  info:()=>"<p><b>Nejlepší časy</b><br>"+NAMES.map((n,d)=>n+": "+(load(rk(d))?fmt(load(rk(d))):"–")).join("<br>")+"</p>",
+  reset:{label:"Vymazat rekordy",fn(){for(let d=0;d<3;d++)Hub.drop(rk(d));Hub.drop("minihry.blud.best");menu()}},
   snap(){
     if(q("bl-play").hidden)return;
     if(state==="over"||(!moved&&!used))return null;
-    return {x:p.x,y:p.y,a:p.a,time,used};
+    return {x:p.x,y:p.y,a:p.a,time,used,lv,trail};
   },
-  resume(d){p={x:d.x,y:d.y,a:d.a};time=d.time;used=d.used;moved=true;state="pause";view()}});
-q("bl-go").onclick=start;
+  resume(d){lv=d.lv??2;prints(d.trail||[]);p={x:d.x,y:d.y,a:d.a};time=d.time;used=d.used;moved=true;state="pause";view()}});
 window.bludiste={state:()=>({state,time,used,...p}),set:(x,y,a)=>{p={x,y,a};moved=true;dirty=true}};
 })();
 </script>
@@ -4923,7 +4977,7 @@ const HELP={
  "kachny": "Ťukněte tam, kam chcete vystřelit. Kachna je za 1 bod, husa za 5 bodů, za malého červeného ptáka se 1 bod odečte. V zásobníku je 10 nábojů, nabití stojí 5 bodů. Když nemáte dost, vezme se jen to, co máte. Level trvá 60 vteřin a začíná s plným zásobníkem. Levelů je 5 a cíle jsou postupně dál. Rekord je nejvyšší počet bodů na konci levelu.",
  "mys": "Šipkami nebo tahem prstu veďte myš a sbírejte drobky. Po snědení sýra můžete kočky na chvíli odehnat. Máte 3 životy.",
 "skokan": "Panáček běží sám. Ťuknutím skočí jen malý skok, čím déle prst podržíte, tím skočí výš (nejvýš po půl vteřině). Cílem jsou 3 levely, každý je rychlejší a těžší. Na celou hru máte 3 životy; po pádu běžíte znovu od začátku levelu, po třetím pádu začíná hra od 1. levelu. Hraje se s telefonem otočeným na šířku (horní hranou doleva).",
-"bludiste": "Tlačítkem ▲ jdete dopředu, ▼ couváte, ↶ a ↷ se otáčíte. Rozhlížet se lze i tahem prstu po obraze. Cílem je najít bránu ven, čas se měří. Tlačítko Mapa v nouzi ukáže půdorys, ale hra se pak počítá jako prohraná. Dohrát ji můžete."
+"bludiste": "Tlačítkem ▲ jdete dopředu, ▼ couváte, ↶ a ↷ se otáčíte. Rozhlížet se lze i tahem prstu po obraze. Cílem je najít bránu ven, čas se měří. Klepnutím na malou mapu vpravo dole se ukáže celé bludiště se zdmi, hra se pak ale počítá jako prohraná (dohrát ji můžete). Začátečník vidí na zemi své stopy a na malé mapě svou polohu, pokročilý jen polohu, expert na malé mapě jen východ."
 };
 const dlg=document.getElementById("ghelp");
 for(const [id,text] of Object.entries(HELP)){
@@ -5051,7 +5105,7 @@ const SAFETY="minihry-pojistka",NOTE="minihry-msg";
 const isKey=k=>/^minihry\.[a-z0-9._-]{1,40}$/i.test(k);
 const isSave=k=>k.startsWith("minihry.save."),isTally=k=>k.startsWith("minihry.vysledky.");
 const isLook=k=>/^minihry\.(hlasitost|hudba|zvuky|volba\..+|cihly\.obtiznost|jizda\.auto)$/.test(k);
-const lowerWins=k=>/^minihry\.(pexeso\.best\d|sudoku\.\d|blud\.best)$/.test(k);
+const lowerWins=k=>/^minihry\.(pexeso\.best\d|sudoku\.\d|blud\.best\d?)$/.test(k);
 const keys=()=>{try{return Object.keys(localStorage).filter(isKey).sort()}catch(e){return []}};
 const hasData=()=>keys().some(k=>!isLook(k)&&read(k)!=="0"&&read(k)!=="{}");
 const makeBackup=()=>JSON.stringify({app:"minihry",format:1,saved:Date.now(),data:Object.fromEntries(keys().map(k=>[k,read(k)]))});
