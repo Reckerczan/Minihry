@@ -4373,7 +4373,7 @@ function draw(){
   const bw=Math.min(300,W*.4), bx=(W-bw)/2;
   box(bx,14,bw,7,"#ffffff22");box(bx,14,bw*pct()/100,7,EDGE[L]);
   c.textAlign="center";c.textBaseline="middle";c.font="18px system-ui,sans-serif";
-  c.fillStyle="#ff3d6e";c.fillText("♥".repeat(r.lives),W/2-24,37);c.fillStyle="#ffffff33";c.fillText("♥".repeat(3-r.lives),W/2-24+r.lives*13,37);
+  for(let i=0;i<3;i++){c.fillStyle=i<r.lives?"#ff3d6e":"#ffffff33";c.fillText("♥",W/2-40+i*17,37)}
   c.fillStyle="#fff";c.font="bold 14px system-ui,sans-serif";c.fillText("LEVEL "+(L+1),W/2+30,37);
   if(state==="ready"||state==="count"){
     c.font="bold 30px system-ui,sans-serif";c.fillStyle="#fff";
