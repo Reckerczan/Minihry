@@ -797,6 +797,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.63", d:"1.1.2027", t:"Skákačka: místo robůtka běhá zarostlý chlap."},
   {v:"1.62", d:"1.1.2027", t:"Skokan: panáček přirozeněji běží."},
   {v:"1.61", d:"1.1.2027", t:"3D bludiště: pod malou mapou přibyl popisek Mapa."},
   {v:"1.60", d:"1.1.2027", t:"3D bludiště: tři obtížnosti, slepá mapka, stopy na zemi, světlo jen z lucerny a nová ruka."},
@@ -3455,6 +3456,38 @@ function step(dt){
 }
 const rr=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+// hrdina: zarostlý poustevník v obdélníku 22 × 30, kreslený čelem doprava
+function man(c,walk,air){
+  const path=(d,col,line,w=1.2)=>{const p=new Path2D(d);if(col){c.fillStyle=col;c.fill(p)}if(line){c.strokeStyle=line;c.lineWidth=w;c.stroke(p)}};
+  const limb=(x0,y0,x1,y1,x2,y2,col,w)=>{c.lineCap="round";c.lineJoin="round";c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+  const s=walk/4;
+  const C={shirt:"#556b2f",shirtD:"#3f5022",pants:"#6b5a42",pantsD:"#52442f",boot:"#3a2c20",hair:"#3b302a",hairD:"#221b17",hairL:"#6d625b"};
+  const skin="#eab48a",skinD="#c98c63";
+  // nohy
+  const leg=(hx,sw,col)=>{const kx=hx+(air?3:sw*2.5),ky=air?25:26.5,fx=hx+(air?-1:sw*5),fy=air?29:29.5-(sw<0?-sw*1.5:0);
+    limb(hx,23,kx,ky,fx,fy-1,col,5);path(`M${fx-3},${fy-2.5} h5 q3,0 3,2 v1.5 h-8 z`,C.boot)};
+  leg(8,-s,C.pantsD);
+  // zadní ruka
+  const arm=(sx,sw,col,far)=>{const ex=sx+(air?(far?6:-4):-sw*3),ey=air?(far?14:18):21.5,hx=ex+(air?(far?3:-4):-sw*3+1.5),hy=air?(far?9:15):24.5-Math.abs(sw);
+    limb(sx,17.5,ex,ey,hx,hy,col,4.6);limb(ex,ey,(ex+hx)/2,(ey+hy)/2,hx,hy,far?skinD:skin,3.8);c.fillStyle=far?skinD:skin;c.beginPath();c.arc(hx,hy,2.5,0,7);c.fill()};
+  arm(15,-s,C.shirtD,true);
+  leg(14,s,C.pants);
+  // trup
+  path("M3,16 Q3,13 7,13 H16 Q20,13 20,17 L19,24 H4 Z",C.shirt);
+  path("M4,22.5 h15.5 v2.5 h-15.5 z","#3a2a1a");path("M13,22.5 h3 v2.5 h-3 z","#e0b84a");
+    path("M3,14 L-1,15 L1,11 L-2,9 L1,7 L-1,3 L3,3 L3,-1 L7,0 L9,-4 L12,-1 L16,-3 L17,0 L22,0 L20,3 L23,5 L20,7 L19,9 Q10,6 7,9 L6,15 Z",C.hair,C.hairD);
+    path("M6,6 Q7,2 13,2 Q21,2 21,8 L20.500,12 H7 Z",skin);
+    c.fillStyle=skinD;c.beginPath();c.arc(8,9.500,2,0,7);c.fill();
+    path("M5,3 Q9,-1 14,1 Q18,0 21,4 Q16,3 14,5 Q12,2.500 9,5 Q8,3 5,3 Z",C.hair);
+    path("M6,10 Q9,12 13,11.500 Q17,9.500 22,11.500 Q23,16 20,17 L21,20 L18,19.500 L17,24 L14,21.500 L11,23 L10,19 L7,19 L8,16 Q5,14 6,10 Z",C.hair,C.hairD);
+    for(const [a,b] of [[9,14],[12,17],[16,15],[15,20],[19,15]])path(`M${a},${b} l.8,2.500`,null,C.hairL,1);
+    path("M11,13 Q15,10.500 17,12.500 Q19,11 23,13.500 Q19,14.500 17,14 Q14,15.500 11,13 Z",C.hairL);
+  // oči, obočí, nos
+  for(const x of [12.5,18]){c.fillStyle="#fff";c.beginPath();c.ellipse(x,8.8,1.9,2,0,0,7);c.fill();c.fillStyle="#1c1c1c";c.beginPath();c.arc(x+.6,9,1.1,0,7);c.fill()}
+  path("M10,6.500 L14.500,6 M16.500,6 L20.500,6.500",null,C.hairD,1.5);
+  path("M15.500,9.500 Q19.500,11.500 17,13 Q14.500,13 15.500,9.500 Z","#dd9a72");
+  arm(8,s,C.shirt,false);
+}
 function draw(){
   c.setTransform(2,0,0,2,0,0);
   const sky=c.createLinearGradient(0,0,0,VH);sky.addColorStop(0,"#5aa9f0");sky.addColorStop(1,"#cdeeff");c.fillStyle=sky;c.fillRect(0,0,VW,VH);
@@ -3474,13 +3507,11 @@ function draw(){
     c.fillStyle="#8b3fc4";c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x,y-20,x+7,y-20);c.lineTo(x+9,y-27);c.lineTo(x+14,y-21);c.lineTo(x+19,y-27);c.lineTo(x+21,y-20);c.quadraticCurveTo(x+28,y-18,x+28,y);c.fill();
     for(const k of [8,19]){dot(x+k,y-12,4.500,"#fff");dot(x+k+(f.v>0?1.500:-1.500),y-12,2.200,"#000")}
   }
-  // hrdina: modrý robůtek s anténou
   if(!(safe>0&&Math.floor(safe*10)%2)){
-    const x=p.x-cam,y=p.y,walk=p.on&&p.vx?Math.sin(p.x/8)*4:0;
-    rr(x+2+walk,y+24,7,7,3,"#263238");rr(x+13-walk,y+24,7,7,3,"#263238");
-    rr(x+1,y+13,20,14,6,"#1e88e5");rr(x-1,y-1,24,17,8,"#42a5f5");
-    rr(x+(p.face>0?6:2),y+3,15,9,4,"#0d1b2a");dot(x+(p.face>0?11:7),y+7.500,2.300,"#7fffd4");dot(x+(p.face>0?17:13),y+7.500,2.300,"#7fffd4");
-    c.strokeStyle="#263238";c.lineWidth=2;c.beginPath();c.moveTo(x+11,y-1);c.lineTo(x+11-p.face*3,y-9);c.stroke();dot(x+11-p.face*3,y-10,3.500,"#ffca28");
+    c.save();c.translate(p.x-cam,p.y);
+    if(p.face<0){c.translate(PW,0);c.scale(-1,1)}
+    man(c,p.on&&p.vx?Math.sin(p.x/8)*4:0,!p.on);
+    c.restore();
   }
   rr(8,8,VW-16,30,10,"#14213dbb");c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textBaseline="middle";
   c.textAlign="left";c.fillText("❤".repeat(lives),18,24);c.textAlign="center";c.fillText(dist+" m",VW/2,24);c.textAlign="right";c.fillText("Rekord "+Math.max(dist,load(KEY)||0)+" m",VW-18,24);
@@ -3522,7 +3553,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="r
 q("skback").onclick=()=>{if(dist>(load(KEY)||0))save(KEY,dist);if(state!=="menu")return home();cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false};
 const tile=q("grid").children[14];
 tile.textContent="Skákačka";
-tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M2 58H36V70H2ZM64 50H98V70H64Z" fill="#9a5b2e"/><path d="M2 58H36v6H2ZM64 50H98v6H64Z" fill="#6fd35a"/><path d="M20 46Q40 4 72 30" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/><rect x="38" y="24" width="22" height="16" rx="6" fill="#1e88e5"/><rect x="36" y="9" width="27" height="19" rx="9" fill="#7cc4ff"/><rect x="43" y="13" width="18" height="10" rx="4" fill="#0d1b2a"/><circle cx="49" cy="18" r="2.500" fill="#7fffd4"/><circle cx="56" cy="18" r="2.500" fill="#7fffd4"/><path d="M49 9L45 3" stroke="#263238" stroke-width="2"/><circle cx="45" cy="3" r="3" fill="#ffca28"/><rect x="39" y="39" width="8" height="8" rx="3" fill="#263238"/><rect x="53" y="37" width="8" height="8" rx="3" fill="#263238"/></svg>');
+tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M2 58H36V70H2ZM64 50H98V70H64Z" fill="#9a5b2e"/><path d="M2 58H36v6H2ZM64 50H98v6H64Z" fill="#6fd35a"/><path d="M20 46Q40 4 72 30" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/></svg>');
+{const k=document.createElement("canvas");k.width=k.height=320;const x=k.getContext("2d");x.translate(72,60);x.scale(8,8);man(x,3,true);
+  tile.lastChild.insertAdjacentHTML("beforeend",'<image x="27" y="1" width="46" height="46" href="'+k.toDataURL()+'"/>')}
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
 window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on}),
   // pro zkoušky: automat drží vpravo a skáče před překážkou
