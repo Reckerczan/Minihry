@@ -662,7 +662,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="skokan" class="screen" hidden>
 <header class="bar"><button class="back" id="snback" aria-label="Zpět">←</button><h1>Skokan</h1><div class="icons"></div></header>
 <div class="body">
-<div class="lvl" id="sn-menu"><p>Panáček běží sám, ty jen skáčeš. Udrž se na deskách a doběhni k bráně. Máš 3 životy.</p><p><b>📱↺ Hraje se na šířku:</b> po stisku Hrát otoč telefon doleva (horní hranou vlevo).</p>
+<div class="lvl" id="sn-menu"><p>Panáček běží sám, ty jen skáčeš: ťukni pro malý skok, podrž pro vyšší. Projdi 3 levely, každý je rychlejší a těžší. Na celou hru máš 3 životy.</p><p><b>📱↺ Hraje se na šířku:</b> po stisku Hrát otoč telefon doleva (horní hranou vlevo).</p>
 <button class="big" id="sn-go">Hrát</button></div>
 <div id="sn-play" hidden>
 <canvas id="sn-field" aria-label="Hrací plocha, klepnutím skočíš"></canvas>
@@ -794,6 +794,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.58", d:"1.1.2027", t:"Skokan: výška skoku podle délky stisknutí, přidány levely 2 a 3, 3 životy na celou hru."},
   {v:"1.57", d:"1.1.2027", t:"Nová hra Skokan."},
   {v:"1.56", d:"1.1.2027", t:"Nová hra 3D bludiště."},
   {v:"1.55", d:"1.1.2027", t:"Myš a kočky: pět různých map a širší hrací pole."},
@@ -4218,22 +4219,38 @@ window.bludiste={state:()=>({state,time,used,...p}),set:(x,y,a)=>{p={x,y,a};move
 /* ---- Skokan ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("skokan"), play=q("sn-play"), cv=q("sn-field"), c=cv.getContext("2d"), panel=q("sn-panel");
-const H=360, X=150, SPEED=330, V=720, G=2100, COYOTE=.08, BUFFER=.13, BEST="minihry.skokan.best";
-const SONG={beat:.125,vol:.035,tune:[0,null,0,3,null,0,5,null,0,null,6,5,3,null,0,null,-2,null,-2,2,null,-2,3,null,-4,null,-4,0,3,null,2,null],bass:[-24,-26,-28,-26]};
-// level 1: [mezera, šířka desky, o kolik je výš (+) nebo níž (−)]; "c" = kontrolní bod na desce
-const L1=[[0,800,0],[70,360,0],[80,340,0],[90,300,30],[90,300,-30],[110,320,0],[100,260,40],[100,260,40],[130,300,-80],[120,240,0],[80,460,0,"c"],
-  [140,260,0],[90,180,30],[90,180,30],[150,300,-60],[110,200,-30],[100,220,40],[170,280,0],[80,150,0],[80,150,0],[80,150,0],[120,460,20,"c"],
-  [130,200,-40],[120,200,50],[160,220,-40],[100,170,50],[100,170,-30],[180,320,-30],[90,150,30],[90,150,30],[170,260,-60],[140,200,0],[110,800,0]];
-const boards=[], cps=[];
-{let x=0,y=260;for(const [gap,w,dy,mark] of L1){x+=gap;y-=dy;const b={a:x,b:x+w,y};boards.push(b);if(mark)cps.push({x:x+90,y});x+=w}}
-const GOAL=boards.at(-1).a+460, START=60;
+const H=360, V=440, G=2100, GHOLD=280, TAP=.08, HOLD=.5, COYOTE=.08, BUFFER=.13, BEST="minihry.skokan.best";
+const SPEEDS=[330,440,587], XS=[150,120,95], EDGE=["#35e0ff","#ffc233","#8cff4d"];
+const SONGS=[.125,.108,.094].map(beat=>({beat,vol:.035,tune:[0,null,0,3,null,0,5,null,0,null,6,5,3,null,0,null,-2,null,-2,2,null,-2,3,null,-4,null,-4,0,3,null,2,null],bass:[-24,-26,-28,-26]}));
+// levely: [mezera, šířka desky, o kolik je výš (+) nebo níž (−)]
+const MAPS=[
+ [[0,800,0],[70,360,0],[80,340,0],[90,300,30],[90,300,-30],[110,320,0],[100,260,40],[100,260,40],[130,300,-80],[120,240,0],[80,460,0],
+  [140,260,0],[90,180,30],[90,180,30],[150,300,-60],[110,200,-30],[100,220,40],[170,280,0],[80,150,0],[80,150,0],[80,150,0],[120,460,20],
+  [130,200,-40],[120,200,50],[160,220,-40],[100,170,50],[100,170,-30],[180,320,-30],[90,150,30],[90,150,30],[170,260,-60],[140,200,0],[110,800,0]],
+ [[0,900,0],[130,380,0],[170,340,0],[140,280,40],[140,280,40],[230,340,-80],[120,190,0],[120,190,0],[120,190,0],[290,360,0],[150,240,50],
+  [280,260,-50],[130,180,30],[130,180,30],[130,180,30],[300,340,-90],[110,170,0],[260,220,40],[120,170,-40],[310,280,0],[180,200,55],
+  [180,200,-55],[320,240,-20],[120,160,30],[120,160,30],[250,180,-60],[250,180,60],[330,300,-30],[110,150,0],[110,150,0],[110,150,0],
+  [300,200,30],[200,170,40],[320,220,-70],[140,180,20],[260,260,0],[220,200,30],[240,900,-30]],
+ [[0,1100,0],[200,420,0],[260,360,0],[210,300,50],[330,320,-50],[170,200,0],[170,200,0],[420,380,0],[200,220,60],[200,220,60],[400,300,-100],
+  [160,190,0],[380,220,30],[160,180,-30],[430,260,0],[250,190,70],[250,190,-70],[150,170,0],[150,170,0],[450,320,0],[220,190,50],
+  [390,200,-50],[390,200,50],[170,170,-50],[440,260,-30],[150,170,30],[150,170,30],[150,170,30],[430,240,-90],[300,190,60],[300,190,-60],
+  [460,280,0],[160,160,0],[160,160,0],[410,200,40],[180,170,40],[440,220,-80],[200,180,30],[420,260,0],[380,1100,0]],
+];
+let L=0, boards=[], GOAL=0, SPEED=SPEEDS[0], X=XS[0];
+const START=60;
+function level(n){
+  L=n;SPEED=SPEEDS[n];X=XS[n];boards=[];
+  let x=0,y=260;for(const [gap,w,dy] of MAPS[n]){x+=gap;y-=dy;boards.push({a:x,b:x+w,y});x+=w}
+  GOAL=boards.at(-1).a+460;
+}
+level(0);
 // pozadí: dvě vrstvy rozpadlých věží
 let seed=11;const rnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+seed/2147483647*(b-a)};
 const towers=(n,lo,hi)=>Array.from({length:n},(_,i)=>({x:i*1600/n+rnd(-14,14),w:rnd(34,74),h:rnd(lo,hi),lit:rnd(0,1),cut:rnd(-14,14)}));
 const FAR=towers(26,90,230), NEAR=towers(16,40,140);
 
-let r, state="menu", W=780, raf=0, last=0, clock=0, buffer=0, count=0, bits=[], party=false, shake=0;
-const fresh=(cp=0)=>({x:cp?cps[cp-1].x:START,y:cp?cps[cp-1].y:boards[0].y,vy:0,ground:true,off:0,lives:3,cp});
+let r, state="menu", W=780, raf=0, last=0, clock=0, buffer=0, count=0, bits=[], party=false, shake=0, held=false;
+const fresh=(lives=3)=>({x:START,y:boards[0].y,vy:0,ground:true,off:0,air:0,boost:false,lives});
 const pct=()=>Math.max(0,Math.min(100,Math.floor((r.x-START)/(GOAL-START)*100)));
 const under=(x,y)=>boards.find(b=>x+9>=b.a&&x-9<=b.b&&Math.abs(b.y-y)<.5);
 
@@ -4251,26 +4268,32 @@ function size(){
 function refresh(){
   const inGame=["ready","run","count","pause","fall"].includes(state);
   Snd.icons("sn-",state==="pause",inGame);
-  Snd.music(!screen.hidden&&(state==="run"||state==="fall"||state==="count")&&!document.hidden?SONG:null);
+  Snd.music(!screen.hidden&&(state==="run"||state==="fall"||state==="count")&&!document.hidden?SONGS[L]:null);
   panel.hidden=!["pause","over","done"].includes(state);
 }
 function show(icon,title,sub,a){q("sn-icon").textContent=icon;q("sn-title").textContent=title;q("sn-sub").textContent=sub;q("sn-a").textContent=a}
-function view(){q("sn-menu").hidden=true;play.hidden=false;bits=[];party=false;buffer=0;size();refresh()}
-function start(){r=fresh();state="ready";view()}
+function view(){q("sn-menu").hidden=true;play.hidden=false;bits=[];party=false;buffer=0;held=false;size();refresh()}
+function start(){level(0);r=fresh();state="ready";view()}
+function next(){level(L+1);r=fresh(r.lives);state="ready";view()}
 function menu(){state="menu";play.hidden=true;q("sn-menu").hidden=false;refresh()}
-function record(){const v=pct();const rec=v>load(BEST);if(rec)save(BEST,v);return rec}
+// rekord: každý dohraný level = 100, k tomu procenta rozběhnutého
+function record(){const v=L*100+pct();const rec=v>load(BEST);if(rec)save(BEST,v);return rec}
+const far=v=>v>=300?"všechny 3 levely 🏆":`level ${Math.floor(v/100)+1}, ${v%100} %`;
 function end(won){
-  const rec=won?load(BEST)<100:record();
-  if(won){save(BEST,100);state="done";party=true;
+  if(won){
+    const last=L===MAPS.length-1, v=(L+1)*100;if(v>load(BEST))save(BEST,v);
+    state="done";party=true;bits=[];
     for(let i=0;i<150;i++)bits.push({x:Math.random()*W,y:-Math.random()*H,vx:Math.random()*60-30,vy:90+Math.random()*140,a:Math.random()*7,col:["#35e0ff","#ff3d6e","#ffd23f","#7dff6a","#fff"][i%5]});
-    show("🏆","Level 1 hotov!",`Zbylé životy: ${r.lives} ze 3`,"Hrát znovu");Snd.sfx([523,659,784,1047],.14);
-  }else{state="over";show("💥","Konec hry",`Uběhl jsi ${pct()} % levelu.${rec?" Nový rekord!":""}`,"Hrát znovu");Snd.sfx([330,262,196],.2,"sawtooth")}
+    show("🏆",last?"Vyhrál jsi!":`Level ${L+1} hotov!`,last?`Všechny 3 levely za tebou. Zbylé životy: ${r.lives} ze 3`:`Zbylé životy: ${r.lives} ze 3. Další level je rychlejší.`,last?"Hrát znovu":"Další level");Snd.sfx([523,659,784,1047],.14);
+  }else{const rec=record();state="over";show("💥","Konec hry",`Došel jsi: ${far(L*100+pct())}.${rec?" Nový rekord!":""}`,"Hrát znovu");Snd.sfx([330,262,196],.2,"sawtooth")}
   refresh();
 }
 function pause(){if(state!=="run"&&state!=="count"&&state!=="fall")return;r.was=state==="fall"?"fall":"count";state="pause";show("⏸️","Pauza",`Uběhnuto ${pct()} %`,"Pokračovat");refresh()}
 function unpause(){state=r.was==="fall"?"fall":"count";count=1;refresh()}
-function jump(){r.vy=-V;r.ground=false;r.off=1;buffer=0;Snd.sweep(260,620,.12,"square",.12)}
+function jump(){r.vy=-V;r.ground=false;r.off=1;r.air=0;r.boost=true;buffer=0;Snd.sweep(260,620,.12,"square",.12)}
+function release(){held=false}
 function tap(){
+  held=true;
   if(state==="ready"){state="run";refresh();return}
   if(state!=="run"&&state!=="count")return;
   if(state==="run"&&(r.ground||r.off<COYOTE))jump();else buffer=BUFFER;
@@ -4284,7 +4307,7 @@ function step(dt){
     r.vy+=G*dt;r.y+=r.vy*dt;r.x+=SPEED*.4*dt;
     if(r.y>H+90){
       if(--r.lives<=0)return end(false);
-      const lives=r.lives, cp=r.cp;r=fresh(cp);r.lives=lives;state="ready";refresh();
+      r=fresh(r.lives);state="ready";refresh();
     }
     return;
   }
@@ -4293,13 +4316,15 @@ function step(dt){
   const was=r.y;r.x+=SPEED*dt;
   if(r.ground&&!under(r.x,r.y)){r.ground=false;r.off=0;r.vy=0}
   if(!r.ground){
-    r.off+=dt;r.vy+=G*dt;r.y+=r.vy*dt;
+    r.off+=dt;r.air+=dt;
+    // krátké ťuknutí = malý skok; dokud prst drží (nejvýš půl vteřiny), skok se protahuje
+    if(r.boost&&r.air>TAP&&(!held||r.air>HOLD))r.boost=false;
+    r.vy+=(r.boost&&r.air>TAP?GHOLD:G)*dt;r.y+=r.vy*dt;
     const b=r.vy>=0&&boards.find(b=>r.x+9>=b.a&&r.x-9<=b.b&&was<=b.y+1&&r.y>=b.y);
     if(b){r.y=b.y;r.vy=0;r.ground=true;r.off=0;Snd.noise(.05,700,"lowpass",.2);if(buffer>0)jump()}
-    else if(r.y>Math.max(...boards.filter(b=>b.b>r.x-60&&b.a<r.x+200).map(b=>b.y),200)+70){
+    else if(r.y>Math.max(...boards.filter(b=>b.b>r.x-60&&b.a<r.x+500).map(b=>b.y),200)+60){
       record();state="fall";shake=.35;Snd.sweep(500,60,.6,"sawtooth",.25);refresh();return}
   }
-  while(r.cp<cps.length&&r.x>=cps[r.cp].x){r.cp++;Snd.sfx([660,990],.09)}
   if(r.x>=GOAL){r.x=GOAL;end(true)}
 }
 /* ---- kreslení ---- */
@@ -4312,7 +4337,7 @@ function city(list,par,col,lamp,cam){
   }
 }
 function runner(x,y){
-  const air=!r.ground||state==="fall", t=air?0:r.x/22, s=state==="run"?Math.sin(t):0;
+  const air=!r.ground||state==="fall", t=air?0:clock*15, s=state==="run"?Math.sin(t):0;
   c.save();c.translate(x,y);c.lineCap="round";c.lineJoin="round";
   const line=(pts,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(...pts[0]);for(const p of pts.slice(1))c.lineTo(...p);c.stroke()};
   const wave=Math.sin(clock*18)*4;
@@ -4336,27 +4361,24 @@ function draw(){
   c.save();if(shake)c.translate(Math.sin(clock*90)*shake*14,0);
   for(const b of boards){
     const x=b.a-cam, w=b.b-b.a;if(x>W||x+w<0)continue;
-    box(x,b.y-3,w,9,"#35e0ff22");box(x,b.y,w,16,"#27304f");box(x,b.y+12,w,4,"#151a30");
+    box(x,b.y-3,w,9,EDGE[L]+"22");box(x,b.y,w,16,"#27304f");box(x,b.y+12,w,4,"#151a30");
     for(let i=28;i<w-6;i+=46){box(x+i,b.y+4,2,8,"#151a30")}
-    box(x,b.y,w,3,"#35e0ff");box(x,b.y,4,16,"#35e0ff");box(x+w-4,b.y,4,16,"#35e0ff");
+    box(x,b.y,w,3,EDGE[L]);box(x,b.y,4,16,EDGE[L]);box(x+w-4,b.y,4,16,EDGE[L]);
   }
-  cps.forEach((p,i)=>{const x=p.x-cam, on=r.cp>i;if(x<-30||x>W+30)return;box(x,p.y-52,3,52,"#c9d2ee");
-    c.fillStyle=on?"#7dff6a":"#ff3d6e";c.beginPath();c.moveTo(x+3,p.y-52);c.lineTo(x+28,p.y-44);c.lineTo(x+3,p.y-35);c.fill()});
   {const x=GOAL-cam, y=boards.at(-1).y;if(x<W+60){const pulse=.5+.5*Math.sin(clock*5);
     for(let i=3;i>=0;i--){c.fillStyle=["#fff","#ffe27a","#ffb02e99","#ffb02e44"][i];c.beginPath();c.ellipse(x,y-42,8+i*6+pulse*2,32+i*5+pulse*2,0,0,7);c.fill()}}}
   runner(r.x-cam,r.y);
   c.restore();
   // ukazatel postupu a životy
   const bw=Math.min(300,W*.4), bx=(W-bw)/2;
-  box(bx,14,bw,7,"#ffffff22");box(bx,14,bw*pct()/100,7,"#35e0ff");
-  for(const p of cps)box(bx+bw*(p.x-START)/(GOAL-START),11,2,13,"#fff9");
+  box(bx,14,bw,7,"#ffffff22");box(bx,14,bw*pct()/100,7,EDGE[L]);
   c.textAlign="center";c.textBaseline="middle";c.font="18px system-ui,sans-serif";
   c.fillStyle="#ff3d6e";c.fillText("♥".repeat(r.lives),W/2-24,37);c.fillStyle="#ffffff33";c.fillText("♥".repeat(3-r.lives),W/2-24+r.lives*13,37);
-  c.fillStyle="#fff";c.font="bold 14px system-ui,sans-serif";c.fillText("LEVEL 1",W/2+30,37);
+  c.fillStyle="#fff";c.font="bold 14px system-ui,sans-serif";c.fillText("LEVEL "+(L+1),W/2+30,37);
   if(state==="ready"||state==="count"){
     c.font="bold 30px system-ui,sans-serif";c.fillStyle="#fff";
-    c.fillText(state==="count"?"Připrav se…":"Klepni a běž!",W/2,100);
-    if(state==="ready"){c.font="15px system-ui,sans-serif";c.fillStyle="#b9c6ff";c.fillText("Každé další klepnutí = skok",W/2,128)}
+    c.fillText(state==="count"?"Připrav se…":`Level ${L+1}: klepni a běž!`,W/2,100);
+    if(state==="ready"){c.font="15px system-ui,sans-serif";c.fillStyle="#b9c6ff";c.fillText("Ťukni = malý skok, podrž = vysoký skok",W/2,128)}
   }
   if(party)for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.a);box(-4,-2,8,5,b.col);c.restore()}
 }
@@ -4369,6 +4391,8 @@ function frame(t){
   raf=requestAnimationFrame(frame);
 }
 play.addEventListener("pointerdown",e=>{if(e.target.closest("button")||e.target.closest("#sn-panel"))return;e.preventDefault();tap()});
+for(const t of ["pointerup","pointercancel"])addEventListener(t,release);
+addEventListener("keyup",e=>{if(e.key===" "||e.key==="ArrowUp")release()});
 play.addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("keydown",e=>{if(!screen.hidden&&!play.hidden&&(e.key===" "||e.key==="ArrowUp")){e.preventDefault();if(!e.repeat)tap()}});
 addEventListener("resize",size);
@@ -4377,7 +4401,7 @@ screen.addEventListener("help",pause);
 q("sn-pause").onclick=()=>{if(state==="pause")unpause();else if(state==="ready"){r.was="count";state="pause";show("⏸️","Pauza",`Uběhnuto ${pct()} %`,"Pokračovat");refresh()}else pause()};
 q("sn-music").onclick=()=>{Snd.toggleMusic();refresh()};
 q("sn-sfx").onclick=()=>{Snd.toggleSfx();refresh()};
-q("sn-a").onclick=()=>state==="pause"?unpause():start();
+q("sn-a").onclick=()=>state==="pause"?unpause():state==="done"&&L<MAPS.length-1?next():start();
 q("sn-b").onclick=menu;
 q("sn-back").onclick=menu;
 q("snback").onclick=()=>{if(state!=="menu")return menu();cancelAnimationFrame(raf);screen.hidden=true;app.hidden=false;Snd.music(null)};
@@ -4386,18 +4410,19 @@ tile.textContent="Skokan";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><rect width="100" height="70" rx="6" fill="#0d0c22"/><rect y="56" width="100" height="14" rx="6" fill="#5a0f28"/><path d="M8 56V30h12v26M62 56V18l14 4v34" fill="#1c1a3a"/><path d="M4 54H34M66 44H96" stroke="#35e0ff" stroke-width="5"/><path d="M26 30C32 14 44 10 52 16" fill="none" stroke="#35e0ff" stroke-width="2" stroke-dasharray="3 4"/><path d="M53 27L42 30L34 26" fill="none" stroke="#ff3d6e" stroke-width="4" stroke-linecap="round"/><path d="M55 35L64 41L62 48M55 35L46 43L39 41M55 35L59 25M58 27L68 20" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="17" r="6" fill="#fff"/></svg>');
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;menu();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)};
 Hub.add("skokan",{screen,menu:q("sn-menu"),play:q("sn-go"),
-  info:()=>"<p><b>Level 1 – nejdál:</b> "+load(BEST)+" %</p>",
+  info:()=>"<p><b>Nejdál:</b> "+(load(BEST)?far(load(BEST)):"–")+"</p>",
   reset:{label:"Vymazat rekord",fn(){Hub.drop(BEST);menu()}},
   snap(){
     if(play.hidden)return;
-    if(state==="over"||state==="done")return null;
-    if(state==="ready"&&!r.cp&&r.lives===3)return null;
-    return {x:r.x,y:r.y,vy:r.vy,ground:r.ground,off:r.off,lives:r.lives,cp:r.cp,fall:state==="fall"||r.was==="fall"&&state==="pause",ready:state==="ready"};
+    if(state==="over"||state==="done"&&L===MAPS.length-1)return null;
+    if(state==="done")return {l:L+1,lives:r.lives,ready:true};
+    if(state==="ready"&&!L&&r.lives===3)return null;
+    return {l:L,x:r.x,y:r.y,vy:r.vy,ground:r.ground,off:r.off,air:r.air,lives:r.lives,fall:state==="fall"||r.was==="fall"&&state==="pause",ready:state==="ready"};
   },
-  resume(d){r={x:d.x,y:d.y,vy:d.vy,ground:d.ground,off:d.off,lives:d.lives,cp:d.cp,was:d.fall?"fall":"count"};
-    if(d.ready)state="ready";else{state="pause";show("⏸️","Pauza",`Uběhnuto ${pct()} %`,"Pokračovat")}view()}});
+  resume(d){level(d.l||0);r=fresh(d.lives);
+    if(d.ready)state="ready";else{Object.assign(r,{x:d.x,y:d.y,vy:d.vy,ground:d.ground,off:d.off,air:d.air||0,was:d.fall?"fall":"count"});state="pause";show("⏸️","Pauza",`Uběhnuto ${pct()} %`,"Pokračovat")}view()}});
 q("sn-go").onclick=start;
-window.skokan={state:()=>({state,...r,pct:pct()}),step,tap,end:()=>r&&boards.find(b=>r.x+9>=b.a&&r.x-9<=b.b&&Math.abs(b.y-r.y)<.5)?.b};
+window.skokan={state:()=>({...r,state,level:L,pct:pct()}),step,tap,release,boards:()=>boards,set:o=>{level(o.level);r={...o};state=o.state;buffer=0;held=false}};
 })();
 </script>
 <script>
@@ -4894,7 +4919,7 @@ const HELP={
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
  "kachny": "Ťukněte tam, kam chcete vystřelit. Kachna je za 1 bod, husa za 5 bodů, za malého červeného ptáka se 1 bod odečte. V zásobníku je 10 nábojů, nabití stojí 5 bodů. Když nemáte dost, vezme se jen to, co máte. Level trvá 60 vteřin a začíná s plným zásobníkem. Levelů je 5 a cíle jsou postupně dál. Rekord je nejvyšší počet bodů na konci levelu.",
  "mys": "Šipkami nebo tahem prstu veďte myš a sbírejte drobky. Po snědení sýra můžete kočky na chvíli odehnat. Máte 3 životy.",
-"skokan": "Panáček běží sám. Klepnutím kamkoli na displej skočí. Když mine desku, spadne a ztratí život; máte 3. Po pádu se běží od posledního praporku. Cílem je zářící brána na konci levelu. Hraje se s telefonem otočeným na šířku (horní hranou doleva).",
+"skokan": "Panáček běží sám. Ťuknutím skočí jen malý skok, čím déle prst podržíte, tím skočí výš (nejvýš po půl vteřině). Cílem jsou 3 levely, každý je rychlejší a těžší. Na celou hru máte 3 životy; po pádu běžíte znovu od začátku levelu, po třetím pádu začíná hra od 1. levelu. Hraje se s telefonem otočeným na šířku (horní hranou doleva).",
 "bludiste": "Tlačítkem ▲ jdete dopředu, ▼ couváte, ↶ a ↷ se otáčíte. Rozhlížet se lze i tahem prstu po obraze. Cílem je najít bránu ven, čas se měří. Tlačítko Mapa v nouzi ukáže půdorys, ale hra se pak počítá jako prohraná. Dohrát ji můžete."
 };
 const dlg=document.getElementById("ghelp");
