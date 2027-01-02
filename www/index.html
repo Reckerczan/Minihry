@@ -245,7 +245,7 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 /* Dřevorubec, závěr: obraz zůstane vidět, nápis nahoře a tlačítka dole */
 #sk-over.won{position:absolute;inset:0;width:auto;transform:none;background:none;box-shadow:none;display:flex;flex-wrap:wrap;align-content:space-between;gap:8px;padding:56px 12px 10px;pointer-events:none;border-radius:0}
 #sk-over.won p{width:100%;margin:0;color:#fff;font-weight:700;text-shadow:0 2px 6px #000c}
-#sk-over.won p b{font-size:38px;color:#ffe14d;-webkit-text-stroke:1.5px #5a2d00;margin-bottom:6px}
+#sk-over.won p b{font-size:38px;color:#ffe14d;text-shadow:-1.5px -1.5px 0 #5a2d00,1.5px -1.5px 0 #5a2d00,-1.5px 1.5px 0 #5a2d00,1.5px 1.5px 0 #5a2d00,0 -2px 0 #5a2d00,0 2px 0 #5a2d00,-2px 0 0 #5a2d00,2px 0 0 #5a2d00,0 3px 8px #000c;margin-bottom:6px}
 #sk-over.won button{flex:1;width:auto;margin:0;pointer-events:auto}
 .over button{width:100%;margin:0}
 .over button~button{margin-top:8px}
@@ -814,6 +814,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.79", d:"2.1.2027", t:"Dřevorubec: hezčí tráva na zemi a oprava nápisu na závěru. Menší název na dlaždici."},
   {v:"1.78", d:"2.1.2027", t:"Dřevorubec: bedny nahradily skály."},
   {v:"1.77", d:"2.1.2027", t:"Dřevorubec: upravený závěrečný obraz (střecha, sekera a pařezy)."},
   {v:"1.76", d:"2.1.2027", t:"Dřevorubec: nový cíl je pokácet 100 stromů, na konci čeká obraz se srubem."},
@@ -3875,6 +3876,16 @@ function axe(u){
   ring(8,0,2.5,"#eab48a");
   c.restore();
 }
+const trnd=i=>{const v=Math.sin(i*91.7+3)*43758.5453;return v-Math.floor(v)};
+// tráva na zemi: bujný trávník s převisy přes hlínu, trsy a kvítky
+function turf(x,y,i){
+  P(`M${x-.6},${y} H${x+T+.6} V${y+9} q-3,7 -6,0 q-3,3 -6,0 q-3,9 -6,1 q-3,3 -6,-1 q-3,7 -6,0 q-3,3 -6,0 H${x-.6} Z`,"#3c9e37");
+  P(`M${x-.6},${y} H${x+T+.6} V${y+5} q-4.5,4 -9,0 q-4.5,5 -9,0 q-4.5,4 -9,0 q-4.5,5 -9,0 H${x-.6} Z`,"#69c94a");
+  c.fillStyle="#9be36a";c.fillRect(x,y,T+.6,2.2);
+  for(let k=0;k<4;k++){const u=x+3+k*9+trnd(i*7+k)*5,h=3+trnd(i*13+k)*4;
+    P(`M${u-3},${y+1} Q${u-2.5},${y-h*.6} ${u-3.5},${y-h} Q${u-.5},${y-h*.6} ${u},${y} Q${u+.3},${y-h} ${u+1.5},${y-h-2} Q${u+1.8},${y-h*.4} ${u+2},${y} Q${u+3},${y-h*.5} ${u+4.5},${y-h*.8} Q${u+3.2},${y-1} ${u+3},${y+1} Z`,k%2?"#7fd655":"#57b93f")}
+  if(trnd(i*5)<.45){const u=x+6+trnd(i*11)*24,col=["#fff","#ff8fb1","#ffd23f","#c9a4ff"][i%4];P(`M${u},${y+1} v-5`,"","#3c8a30",1);for(let k=0;k<5;k++)dot(u+Math.cos(k*1.256)*2,y-5+Math.sin(k*1.256)*2,1.5,col);dot(u,y-5,1.1,i%4===2?"#e8860c":"#ffd23f")}
+}
 // skála velká jako jeden dílek; číslo v mění praskliny a mech, ať nejsou všechny stejné
 function boulder(x,y,v){c.save();c.translate(x,y);
   P("M1,8 L7,1 L19,2.5 L28,.5 L35,7 L34,18 L36,29 L30,35.5 L17,34 L6,36 L.5,29 L2,18 Z","#8d96a5","#3d434f",1.6);
@@ -3903,7 +3914,7 @@ function draw(){
     if(!cols[i])continue; const x=i*T-cam, y=VH-cols[i]*T;
     c.fillStyle="#9a5b2e";c.fillRect(x,y,T+.6,cols[i]*T);
     for(let k=0;k<cols[i];k++){dot(x+9,y+20+k*T,3,"#7d4520");dot(x+27,y+32+k*T,2,"#b87440")}
-    c.fillStyle="#3fae3f";c.fillRect(x,y,T+.6,9);c.fillStyle="#6fd35a";c.fillRect(x,y,T+.6,4);
+    turf(x,y,i);
     for(let k=1;k<=(walls[i]||0);k++)boulder(x,y-k*T,i+k);
   }
   // voda a plošiny nad ní
@@ -3988,7 +3999,7 @@ addEventListener("keyup",e=>{const k=MAP[e.key];if(!screen.hidden&&k)press(k,0)}
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")pause()});
 q("skback").onclick=()=>{if(dist>(load(KEY)||0))save(KEY,dist);if(state!=="menu")return home();cancelAnimationFrame(raf);state="menu";screen.hidden=true;app.hidden=false;Snd.music(null)};
 const tile=q("grid").children[14];
-tile.textContent="Dřevorubec";
+tile.textContent="Dřevorubec";tile.style.fontSize="22px";
 tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M2 58H36V70H2ZM64 50H98V70H64Z" fill="#9a5b2e"/><path d="M2 58H36v6H2ZM64 50H98v6H64Z" fill="#6fd35a"/><path d="M20 46Q40 4 72 30" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/></svg>');
 {const k=document.createElement("canvas");k.width=k.height=320;const x=k.getContext("2d");x.translate(72,60);x.scale(8,8);man(x,3,true);
   tile.lastChild.insertAdjacentHTML("beforeend",'<image x="27" y="1" width="46" height="46" href="'+k.toDataURL()+'"/>')}
