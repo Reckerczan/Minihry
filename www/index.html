@@ -160,6 +160,10 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #d-levels button:disabled{opacity:.35}
 #d-note p{font-size:.9em}
 #dum svg#d-house{max-height:125px}
+#dum .d-lit{animation:d-lit 1.1s both}
+#dum .d-pulse{animation:d-pulse 1.4s ease-in-out infinite}
+@keyframes d-lit{0%{opacity:0}18%{opacity:1}30%{opacity:.15}45%{opacity:.9}55%{opacity:.35}100%{opacity:1}}
+@keyframes d-pulse{50%{opacity:.75}}
 #poker .body{display:flex;flex-direction:column;gap:8px;align-items:center;overflow:auto}
 #poker [hidden]{display:none}
 
@@ -520,13 +524,13 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="dum" class="screen" hidden>
 <header class="bar"><button class="back" id="dback" aria-label="Zpět">←</button><h1>Tma v domě</h1></header>
 <div class="body">
-<div class="lvl" id="d-home"><p>V domě nejde elektřina. Oprav kabely a rozvodnou skříň.</p>
+<div class="lvl" id="d-home"><p>V domě nejde elektřina. Nejdřív oprav rozvodnou skříň a potom kabel k žárovce.</p>
 <button class="big" id="d-go">Hrát</button></div>
 <div id="d-play" hidden>
 <div id="d-levels"><span>Level:</span></div>
 <p id="d-msg" aria-live="polite"></p>
-<svg class="d" id="d-grid" viewBox="0 0 390 320" aria-label="Kabely"></svg>
 <svg class="d" id="d-house" viewBox="0 0 390 180" aria-label="Dům"></svg>
+<svg class="d" id="d-grid" viewBox="0 0 390 320" aria-label="Kabely"></svg>
 <div id="d-note"><p><b>📝 Lístek od elektrikáře</b></p><p>1. Modrý vodič patří do svorky C.</p><p>2. Červený vodič nepatří do svorky A.</p></div>
 <svg class="d" id="d-box" viewBox="0 0 390 200" aria-label="Rozvodná skříň"></svg>
 <button class="big" id="d-next" hidden>Další level</button>
@@ -799,6 +803,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.69", d:"2.1.2027", t:"Tma v domě: kabel září od zdroje, nejdřív se zapojuje rozvodná skříň, dům je vidět i u kabelu a střecha má červené tašky."},
   {v:"1.68", d:"2.1.2027", t:"Kuličky: tlačítko Dolů nahradilo ťuknutí na hrací plochu, ostatní tlačítka jsou větší."},
   {v:"1.67", d:"2.1.2027", t:"Dřevorubec: psi a krokodýli hýbou nohama, přibyla hudba, od 1200 m dvakrát víc nepřátel a od 1500 m těžší voda."},
   {v:"1.66", d:"1.1.2027", t:"Skokan: propracovanější východ z levelu."},
@@ -2364,19 +2369,35 @@ function drawGrid(){
   const {on,done:ok}=lit(), w=L.cols*SZ, h=L.rows*SZ, H=h+2*Y, ey=Y+h-SZ/2;
   grid.setAttribute("viewBox",`0 0 390 ${H}`);
   let o=R(0,0,390,H,"#e8dcc2",14);
+  let wires="";
+  const wire=(d,live)=>live?(P(d,"#ffd21f",24).replace('/>',' opacity="'+(ok?".55":".35")+'"/>')+P(d,"#ffd21f",16).replace('/>',' opacity=".75"/>')+P(d,"#f5a300")+P(d,"#fff6c2",4)):P(d,"#8f95a8");
+  let live="", dead="";
   tiles.forEach((m,i)=>{const x=X+(i%L.cols)*SZ,y=Y+Math.floor(i/L.cols)*SZ;
-    o+=`<g data-i="${i}" style="cursor:pointer">`+R(x+2,y+2,SZ-4,SZ-4,"#f7f0de",9,'stroke="#cbbd9c"')+P(shape(m,x,y),on.has(i)?"#f5a300":"#8f95a8")+'</g>';
+    o+=`<g data-i="${i}" style="cursor:pointer">`+R(x+2,y+2,SZ-4,SZ-4,"#f7f0de",9,'stroke="#cbbd9c"')+'</g>';
+    if(on.has(i))live+=wire(shape(m,x,y),true);else dead+=wire(shape(m,x,y),false);
   });
-  o+=P(`M0 ${Y+SZ/2} H${X}`,"#f5a300")+R(1,Y+4,26,20,"#444b66",5)+T(14,Y+20,"⚡",15,"#ffd21f");
-  o+=P(`M${X+w} ${ey} H350`,ok?"#f5a300":"#8f95a8")+C(365,ey,20,ok?"#fff36b":"#777f99")+T(365,ey+7,"💡",20);
+  live+=wire(`M0 ${Y+SZ/2} H${X}`,true);
+  if(ok)live+=wire(`M${X+w} ${ey} H350`,true);else dead+=wire(`M${X+w} ${ey} H350`,false);
+  wires=dead+`<g class="${ok?"d-pulse":""}">${live}</g>`;
+  o+=`<g pointer-events="none">${wires}</g>`+R(1,Y+4,26,20,"#444b66",5)+T(14,Y+20,"⚡",15,"#ffd21f");
+  if(ok)o+=C(365,ey,30,"#fff36b",'opacity=".5" class="d-pulse"');
+  o+=C(365,ey,20,ok?"#fff36b":"#777f99")+T(365,ey+7,"💡",20);
   grid.innerHTML=o;
 }
+function roof(){
+  let o='<clipPath id="d-roofclip"><path d="M40 52 L195 4 L350 52 Z"/></clipPath><path d="M40 52 L195 4 L350 52 Z" fill="#8f1d16"/><g clip-path="url(#d-roofclip)">';
+  for(let r=0;r<7;r++){const y=3+r*7;
+    for(let x=34+(r%2)*6,k=0;x<356;x+=12,k++)o+=`<path d="M${x} ${y} h11.4 v4.5 q0 4.5 -5.7 4.5 q-5.7 0 -5.7 -4.5 Z" fill="${["#d93a2b","#c93023","#e2483a"][(k+r)%3]}" stroke="#8f1d16" stroke-width=".8"/>`;
+  }
+  return o+'</g><path d="M37 53 L195 4 L353 53" fill="none" stroke="#7d1812" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>';
+}
 function drawHouse(on){
-  let o='<path d="M40 52 L195 4 L350 52 Z" fill="#8c3b32"/>'+R(55,50,280,128,"#c9b79c");
+  let o=roof()+R(55,50,280,128,"#c9b79c");
   [["Ložnice",61,56],["Koupelna",197,56],["Kuchyň",61,116],["Obývák",197,116]].forEach(([n,x,y],k)=>{
-    const l=ROOMS.indexOf(k)<lv+(on?1:0);
-    o+=R(x,y,132,56,l?"#ffe9a8":"#232a40")+C(x+100,y+14,8,l?"#fff36b":"#4a5270",l?'stroke="#f5a300" stroke-width="3"':"")+
+    const room=l=>R(x,y,132,56,l?"#ffe9a8":"#232a40")+C(x+100,y+14,8,l?"#fff36b":"#4a5270",l?'stroke="#f5a300" stroke-width="3"':"")+
       R(x+22,y+36,46,6,l?"#7a5a2a":"#3b4463")+R(x+26,y+42,5,14,l?"#7a5a2a":"#3b4463")+R(x+59,y+42,5,14,l?"#7a5a2a":"#3b4463")+T(x+8,y+18,n,13,l?"#4a3200":"#8d98bd","start");
+    const at=ROOMS.indexOf(k), fresh=on&&at===lv;
+    o+=fresh?room(false)+`<g class="d-lit">${room(true)}</g>`:room(at<lv);
   });
   house.innerHTML=o;
 }
@@ -2396,40 +2417,52 @@ function drawBox(){
 }
 const say=t=>q("d-msg").innerHTML=t;
 function show(){
-  grid.toggleAttribute("hidden",stage!==1);
-  house.toggleAttribute("hidden",stage===1); box.toggleAttribute("hidden",stage===1); q("d-note").hidden=stage===1;
-  q("d-levels").hidden=stage===2;
+  grid.toggleAttribute("hidden",stage!==1&&stage!==3);
+  box.toggleAttribute("hidden",stage!==2&&stage!==1.5); q("d-note").hidden=stage!==2&&stage!==1.5;
   q("d-again").hidden=q("d-menu").hidden=stage!==3;
   q("d-next").hidden=stage!==3||lv===LEVELS.length-1;
   q("d-levels").querySelectorAll("button").forEach((b,i)=>{b.disabled=i>done();b.setAttribute("aria-pressed",i===lv)});
 }
+const top0=()=>q("dum").querySelector(".body").scrollTop=0;
+const wired=()=>links.every((v,k)=>v===L.want[k]);
+const boxMsg=()=>`<b>Level ${lv+1}, krok 1:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.`;
+// krok 2: kabel k žárovce
+function cable(){
+  stage=1;show();drawHouse(false);drawGrid();
+  say(`<b>Level ${lv+1}, krok 2:</b> `+(lv?"Doveď proud od pojistek ⚡ až k žárovce 💡.":"Ťuknutím otáčej dílky. Doveď oranžový proud od pojistek ⚡ až k žárovce 💡."));
+  top0();
+  if(lit().done)finish();
+}
+function finish(){
+  stage=3; show(); drawGrid(); Snd.sfx([523,659,784,1047],.12);
+  if(lv+1>done())save("minihry.dum.done",lv+1);
+  say(lv===LEVELS.length-1?"🏠 <b>Celý dům svítí!</b><br>Všechny 4 levely jsou hotové.":`💡 <b>${RN[lv]} svítí! Level ${lv+1} je hotový.</b>`);
+  show(); top0();
+  const my=run, n=lv;
+  setTimeout(()=>{if(stage===3&&my===run)drawHouse(true)},500);
+  // výsledek přijde až po rozsvícení a sedí nad kabelem, ať je místnost vidět
+  setTimeout(()=>{if(stage===3&&my===run)celebrate(grid,n===LEVELS.length-1?"Celý dům svítí!":`${RN[n]} svítí!`,`Level ${n+1} je hotový`,true)},2200);
+}
 function start(n){
   lv=n; L=LEVELS[n]; SZ=L.cols===4?72:64; run++;
-  tiles=L.tiles.slice(); stage=1; links=L.want.map(()=>null); sel=null; drag=null;
+  tiles=L.tiles.slice(); stage=2; links=L.want.map(()=>null); sel=null; drag=null;
   q("d-note").innerHTML="<p><b>📝 Lístek od elektrikáře</b></p>"+L.clues.map((c,i)=>`<p>${i+1}. ${c}</p>`).join("");
-  say(`<b>Level ${n+1}, krok 1:</b> `+(n?"Doveď proud od pojistek ⚡ až k žárovce 💡.":"Ťuknutím otáčej dílky. Doveď oranžový proud od pojistek ⚡ až k žárovce 💡."));
-  show(); drawGrid(); q("dum").querySelector(".body").scrollTop=0;
+  say(boxMsg()); show(); drawHouse(false); drawBox(); top0();
 }
 LEVELS.forEach((_,i)=>{const b=document.createElement("button");b.textContent=i+1;b.setAttribute("aria-label","Level "+(i+1));b.onclick=()=>start(i);q("d-levels").append(b)});
 grid.addEventListener("click",e=>{
   const g=e.target.closest("[data-i]"); if(!g||stage!==1)return;
   const i=+g.dataset.i; tiles[i]=turn(tiles[i]); Snd.sfx([330],.04); drawGrid();
-  if(!lit().done)return;
-  stage=1.5; say("<b>Kabel je hotový!</b> Žárovka ale ještě nesvítí."); Snd.sfx([523,659,784],.1);
-  const my=run; setTimeout(()=>Hub.wait(()=>{if(stage!==1.5||my!==run)return;stage=2;show();drawHouse(false);drawBox();
-    say("<b>Krok 2:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.");q("dum").querySelector(".body").scrollTop=0}),1500);
+  if(lit().done)finish();
 });
 const at=e=>{const m=box.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p};
 const row=y=>{const i=Math.round((y-56)/gap());return i>=0&&i<L.want.length&&Math.abs(y-ys(i))<=gap()/2?i:null};
 function connect(i,t){
   links.forEach((v,k)=>{if(v===t)links[k]=null}); links[i]=t; sel=null; Snd.sfx([440],.05);
   if(links.some(v=>v===null))return;
-  if(links.every((v,k)=>v===L.want[k])){
-    stage=3; show(); drawHouse(true); Snd.sfx([523,659,784,1047],.12);
-    if(lv+1>done())save("minihry.dum.done",lv+1);
-    say(lv===LEVELS.length-1?"🏠 <b>Celý dům svítí!</b><br>Všechny 4 levely jsou hotové.":`💡 <b>${RN[lv]} svítí! Level ${lv+1} je hotový.</b>`);
-    show(); q("dum").querySelector(".body").scrollTop=0;
-    celebrate(house,lv===LEVELS.length-1?"Celý dům svítí!":`${RN[lv]} svítí!`,`Level ${lv+1} je hotový`,true);
+  if(wired()){
+    stage=1.5; say("<b>Skříň je zapojená!</b> Teď ještě kabel k žárovce."); Snd.sfx([523,659,784],.1);
+    const my=run; setTimeout(()=>Hub.wait(()=>{if(stage===1.5&&my===run)cable()}),1500);
   } else {
     Snd.sfx([160,110],.15);
     say("⚡ <b>Zkrat!</b> Takhle to nefunguje. Přečti si lístek a přepoj vodiče.");
@@ -2467,13 +2500,14 @@ Hub.add("dum",{screen,menu:q("d-home"),play:q("d-go"),again:"Hrát level od zač
   reset:{label:"Začít od začátku",text:"Smaže se celý postup, hotové levely se zase zamknou.",fn(){Hub.drop("minihry.dum.done")}},
   snap(){
     if(q("d-play").hidden||!stage)return;
-    if(stage===3||(stage===1&&tiles.join()===L.tiles.join()))return null;
-    return {lv,stage:stage===1.5?2:stage,tiles,links};
+    if(stage===3||(stage===2&&links.every(v=>v===null)))return null;
+    return {lv,stage:stage===1.5?1:stage,tiles,links};
   },
   resume(d){
     open(d.lv); tiles=d.tiles.slice(); links=d.links.slice();
-    if(d.stage!==2)return drawGrid();
-    stage=2;show();drawHouse(false);drawBox();say("<b>Krok 2:</b> Přetáhni každý barevný vodič do správné svorky. Poradí ti lístek.");
+    // starší uložená hra mohla mít nejdřív kabel: bez zapojené skříně se začíná skříní
+    if(wired())return cable();
+    drawBox();
   }});
 window.dum={start,state:()=>({lv,stage,tiles:tiles&&tiles.slice(),links:links&&links.slice()})};
 })();
@@ -5164,7 +5198,7 @@ const HELP={
  "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Po odchodu ze hry vám body zůstanou.",
  "pinball": "Držte prst na hrací ploše a puštěním vystřelte kuličku. Klepnutím nebo podržením levé a pravé poloviny plochy ovládáte pálky. Máte 3 kuličky.",
  "jizda": "Vyhýbejte se překážkám ťuknutím vlevo nebo vpravo. Rychlost postupně roste. Bugina jede nejvýš 120 km/h; dojeďte s ní do cíle na 6500 m a odemkne se auto (150 km/h). Když dojedete do cíle i s ním, odemkne se sporťák (200 km/h), který cíl nemá. Ukládá se rekord každého vozu i celková ujetá vzdálenost.",
- "dum": "Ťukáním otáčejte dílky a doveďte kabel od pojistek k žárovce. Potom v rozvodné skříni zapojte vodiče podle lístku od elektrikáře.",
+ "dum": "Nejdřív v rozvodné skříni zapojte vodiče podle lístku od elektrikáře. Potom ťukáním otáčejte dílky a doveďte kabel od pojistek k žárovce.",
  "poker": "Hrajete proti protihráči, oba začínáte s 200 body a do banku vkládáte 5 bodů. Po prvním kole sázek ťuknutím vyberte karty k výměně (až všech 5), pak následuje druhé kolo sázek a ukázání karet. Zápas vyhrává ten, kdo obere soupeře o všechny body. Hraje se jen o body.",
  "sachy": "Hrajte proti počítači (začátečník, pokročilý, expert) nebo proti kamarádovi na jednom telefonu. Ťukněte na figurku a potom na zvýrazněné pole. Platí běžná pravidla včetně rošády, braní mimochodem a proměny pěšce.",
  "had": "Hada řiďte tahem prstu po hřišti nebo šipkami a sbírejte jablka. Začátečník může procházet stěnami, pro pokročilého a experta je náraz do stěny konec. S obtížností roste rychlost.",
