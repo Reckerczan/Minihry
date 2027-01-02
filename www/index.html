@@ -825,6 +825,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.85", d:"2.1.2027", t:"HeliTaxi: větší vrtulník."},
   {v:"1.84", d:"2.1.2027", t:"HeliTaxi: ne každý turista chce hned odvézt a bublina se už necuká."},
   {v:"1.83", d:"2.1.2027", t:"HeliTaxi: noví turisté s lepší chůzí, na terase jich může čekat víc."},
   {v:"1.82", d:"2.1.2027", t:"HeliTaxi: nová šedá skála z vrstveného kamene."},
@@ -5622,7 +5623,7 @@ return {KINDS,person};
 /* ---- HeliTaxi ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("heli"), cv=q("ht-field"), c=cv.getContext("2d");
-const VW=360, HW=48, HH=28, GAP=115, KEY="minihry.heli", CHUNK=30;
+const VW=360, HELI=1.2, HW=48*HELI, HH=28*HELI, GAP=115, KEY="minihry.heli", CHUNK=30;
 const PAD={x:8,w:132}, SHOP={x:222,w:130};
 const KINDS=Turista.KINDS, MAN=.68; // měřítko postav
 const anyKind=()=>rnd(0,KINDS.length-1);
@@ -5719,7 +5720,7 @@ function step(dt){
       p.face=p.dir;
     } else if(p===next){
       const d=mid-p.x;
-      if(Math.abs(d)<16){ // nastoupil
+      if(Math.abs(d)<19){ // nastoupil
         job={to:p.at?0:target(),from:p.at,look:p.look};p.gone=1;
         if(!p.at)wait=2.5;
         Snd.sfx([659,880],.09,"triangle");
@@ -5729,7 +5730,7 @@ function step(dt){
   // výstup
   if(job&&here===job.to&&job.to!==job.from){
     const o=job.to?ledge(job.to):null, out=job.to?(cx<o.x+o.w/2?1:-1):-1;
-    people.push({at:job.to,x:cx+out*18,look:job.look,walk:0,face:out,done:.01,dir:out});
+    people.push({at:job.to,x:cx+out*22,look:job.look,walk:0,face:out,done:.01,dir:out});
     coins++;count++;job=null;pop("+1 zlaťák",cx,h.y-6,"#ffe14d");Snd.sfx([784,988,1319],.09,"square");
     if(count>(load(KEY)||0))save(KEY,count);
   }
@@ -5839,7 +5840,7 @@ function draw(){
   c.save();c.translate(h.x,h.y-cam);
   if(h.face<0){c.translate(HW,0);c.scale(-1,1)}
   else c.translate(0,0);
-  copter(c,h.spin,!!job);c.restore();
+  c.scale(HELI,HELI);copter(c,h.spin,!!job);c.restore();
   for(const o of pops){c.globalAlpha=1-o.t;c.lineWidth=4;c.strokeStyle="#14213d";c.font="bold 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.strokeText(o.text,o.x,o.y-cam-o.t*24);text(o.text,o.x,o.y-cam-o.t*24,14,o.col)}
   c.globalAlpha=1;
   hud();
@@ -5886,7 +5887,7 @@ const pause=()=>{state="pause";release();show("<b>Pauza</b>","Pokračovat")};
 const go=()=>{state="run";release();q("ht-over").hidden=true;refresh()};
 const fresh=()=>{Hub.set("heli",null);reset();go()};
 q("ht-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("heli"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
-q("ht-cont").onclick=()=>{const d=Hub.get("heli");if(!d)return;reset();({h,people,job,coins,count,fuel,wait}=d);if(typeof h.on==="number")h.y=ledge(h.on).y-HH;size();camera(1);go()};
+q("ht-cont").onclick=()=>{const d=Hub.get("heli");if(!d)return;reset();({h,people,job,coins,count,fuel,wait}=d);if(h.on!=="")h.y=baseY(h.on==="ground"?0:h.on)-HH;size();camera(1);go()};
 q("ht-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("heli",null);Hub.drop(KEY);home()});
 Hub.add("heli",{screen,snap(){
   if(state==="menu")return;
