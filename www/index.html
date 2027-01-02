@@ -825,6 +825,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.82", d:"2.1.2027", t:"HeliTaxi: nová šedá skála z vrstveného kamene."},
   {v:"1.81", d:"2.1.2027", t:"HeliTaxi: terasy dál od sebe a ovládání tažením prstu."},
   {v:"1.80", d:"2.1.2027", t:"Nová hra HeliTaxi: vozíte vrtulníkem turisty na skalní terasy."},
   {v:"1.79", d:"2.1.2027", t:"Dřevorubec: hezčí tráva na zemi a oprava nápisu na závěru. Menší název na dlaždici."},
@@ -5625,26 +5626,28 @@ const rr=(x,y,w,ht,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,ht,r
 const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
 const poly=(pts,col,line)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill();if(line){c.strokeStyle=line;c.lineWidth=1.5;c.lineJoin="round";c.stroke()}};
 const text=(s,x,y,size,col,align="center")=>{c.font="bold "+size+"px system-ui,sans-serif";c.textAlign=align;c.textBaseline="middle";c.fillStyle=col;c.fillText(s,x,y)};
-// jedna velká skála: hranaté balvany, které se posouvají s kamerou
+// jedna velká skála: vodorovné vrstvy kamene s oblými hranami a mechem
 function rock(){
-  c.fillStyle="#7b6a5c";c.fillRect(0,0,VW,VH);
-  const W=90,H=70,a=Math.floor(cam/H)-1;
-  for(let r=a;r<=a+Math.ceil(VH/H)+1;r++)for(let k=-1;k<5;k++){
-    const n=r*31+k*7, x=k*W+(r&1)*45+hash(n)*18-9, y=r*H-cam+hash(n+1)*14-7;
-    const col=["#837163","#766557","#8a7869","#6f5f53"][Math.floor(hash(n+2)*4)];
-    poly([[x+8,y+4],[x+W*.55,y-2],[x+W-4,y+10],[x+W-9,y+H-9],[x+W*.4,y+H+1],[x+3,y+H-14]],col,"#5b4d43");
-    poly([[x+8,y+4],[x+W*.55,y-2],[x+W-4,y+10],[x+W*.5,y+18]],"#ffffff14");
-    if(hash(n+3)<.2){c.strokeStyle="#4e4239";c.lineWidth=1.5;c.beginPath();c.moveTo(x+30,y+20);c.lineTo(x+42,y+36);c.lineTo(x+38,y+52);c.stroke()}
-    if(hash(n+4)<.08)for(let j=0;j<5;j++)dot(x+14+j*6,y+H-10-(j%2)*4,4,j%2?"#5f8a3a":"#4e7632");
+  c.fillStyle="#787d82";c.fillRect(0,0,VW,VH);
+  const H=44,a=Math.floor(cam/H)-2;
+  for(let r=a;r<a+VH/H+5;r++){
+    const y=r*H-cam, col=["#969a9e","#868b90","#a1a4a6","#7b8186"][Math.floor(hash(r*3)*4)];
+    const pts=[[-10,y+H+8]]; for(let i=0;i<=8;i++)pts.push([i*50-20,y+hash(r*41+i)*16-8]); pts.push([VW+10,y+H+8]);
+    poly(pts,col);
+    c.lineJoin="round";c.beginPath();for(let i=1;i<=9;i++)c.lineTo(pts[i][0],pts[i][1]+3);c.strokeStyle="#c3c6c8";c.lineWidth=3;c.stroke();
+    c.beginPath();for(let i=1;i<=9;i++)c.lineTo(pts[i][0],pts[i][1]);c.strokeStyle="#50555b";c.lineWidth=2;c.stroke();
+    for(let k=0;k<3;k++){const x=hash(r*7+k)*VW,t=y+12+hash(r*9+k)*10;c.strokeStyle="#5b6066";c.lineWidth=1.4;c.beginPath();c.moveTo(x,t);c.lineTo(x+4,t+10);c.lineTo(x+1,t+22);c.stroke()}
+    for(let k=0;k<5;k++)dot(hash(r*11+k)*VW,y+10+hash(r*13+k)*30,1.6,"#00000030");
+    if(hash(r*5)<.35){const x=hash(r*5+1)*VW;for(let j=0;j<6;j++)dot(x+j*6,y+4+(j%2)*3,4.5,j%2?"#6d8f4a":"#57793c")}
   }
 }
+// terasy na šedé skále: teplejší světlý kámen s tmavým obrysem, ať jsou dobře vidět
 function terrace(o){
   const y=o.y-cam; if(y<-30||y>VH+30)return;
-  c.fillStyle="#0000003a";c.beginPath();c.ellipse(o.x+o.w/2,y+20,o.w/2,9,0,0,7);c.fill();
-  poly([[o.x,y],[o.x+o.w,y],[o.x+o.w-5,y+10],[o.x+o.w*.7,y+17],[o.x+o.w*.35,y+13],[o.x+6,y+15]],"#b9b0a4","#4e443c");
-  c.fillStyle="#d9d2c6";c.fillRect(o.x,y,o.w,4);
-  c.strokeStyle="#8d8377";c.lineWidth=1;for(let x=o.x+24;x<o.x+o.w-8;x+=26){c.beginPath();c.moveTo(x,y+4);c.lineTo(x-3,y+12);c.stroke()}
-  rr(o.x+o.w/2-11,y+4,22,11,4,"#4e443c");text(o.i,o.x+o.w/2,y+10,9,"#fff");
+  c.fillStyle="#00000055";c.beginPath();c.ellipse(o.x+o.w/2,y+20,o.w/2,9,0,0,7);c.fill();
+  poly([[o.x,y],[o.x+o.w,y],[o.x+o.w-5,y+10],[o.x+o.w*.7,y+17],[o.x+o.w*.35,y+13],[o.x+6,y+15]],"#d6cbb4","#2f2a24");
+  c.fillStyle="#f6efdd";c.fillRect(o.x,y,o.w,4);
+  rr(o.x+o.w/2-11,y+4,22,11,4,"#2f2a24");text(o.i,o.x+o.w/2,y+10,9,"#fff");
 }
 const SHIRT=["#e8452f","#2f8bff","#2bb65a","#e0a100"];
 // turista: postavička s batohem, x = střed, y = podlaha
