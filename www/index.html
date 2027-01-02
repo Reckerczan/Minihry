@@ -803,6 +803,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.70", d:"2.1.2027", t:"Vesmírná bitva: zbraně i nepřátelské lodě se zlepšují pomaleji a velké lodě vydrží dvakrát víc."},
   {v:"1.69", d:"2.1.2027", t:"Tma v domě: kabel září od zdroje, nejdřív se zapojuje rozvodná skříň, dům je vidět i u kabelu a střecha má červené tašky."},
   {v:"1.68", d:"2.1.2027", t:"Kuličky: tlačítko Dolů nahradilo ťuknutí na hrací plochu, ostatní tlačítka jsou větší."},
   {v:"1.67", d:"2.1.2027", t:"Dřevorubec: psi a krokodýli hýbou nohama, přibyla hudba, od 1200 m dvakrát víc nepřátel a od 1500 m těžší voda."},
@@ -3714,10 +3715,10 @@ window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on}),
 /* ---- Vesmírná bitva ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("vesmir"), cv=q("w-field"), c=cv.getContext("2d");
-const VW=360, VH=560, KEY="minihry.vesmir", LV=[0,15,40,80,140], WN=["Kanón","Dvojkanón","Trojitý","Vějíř","Plazma"];
+const VW=360, VH=560, KEY="minihry.vesmir", LV=[0,30,80,160,280], WN=["Kanón","Dvojkanón","Trojitý","Vějíř","Plazma"];
 let ship, shots, foes, bullets, parts, stars, hits, score, lives, safe, fire, spawn, boss, nextBoss, state="menu", raf=0, last=0, acc=0, note, noteT;
 const weapon=()=>LV.filter(v=>hits>=v).length-1;
-const tier=()=>Math.min(3,Math.floor(hits/35));
+const tier=()=>Math.min(3,Math.floor(hits/70));
 function reset(){ship={x:VW/2,y:VH-70};shots=[];foes=[];bullets=[];parts=[];hits=0;score=0;lives=3;safe=1;fire=0;spawn=1;boss=null;nextBoss=60;note="";noteT=0;
   stars=[...Array(70)].map(()=>({x:Math.random()*VW,y:Math.random()*VH,z:Math.random()*.9+.1}))}
 const say=t=>{note=t;noteT=1.800};
@@ -3747,7 +3748,7 @@ function step(dt){
   safe=Math.max(0,safe-dt); noteT=Math.max(0,noteT-dt);
   stars.forEach(s=>{s.y+=(30+s.z*220)*dt;if(s.y>VH){s.y=0;s.x=Math.random()*VW}});
   if((fire-=dt)<=0){shoot();fire=weapon()===4?.17:.24}
-  if(!boss&&hits>=nextBoss){nextBoss+=90;const t=tier();boss={x:VW/2,y:-60,r:46,hp:40+t*30,max:40+t*30,t,boss:true,vx:70,cool:1.5,flash:0};foes.push(boss);say("Blíží se velká loď!")}
+  if(!boss&&hits>=nextBoss){nextBoss+=90;const t=tier();boss={x:VW/2,y:-60,r:46,hp:80+t*60,max:80+t*60,t,boss:true,vx:70,cool:1.5,flash:0};foes.push(boss);say("Blíží se velká loď!")}
   if((spawn-=dt)<=0&&!boss){
     const t=Math.random()<.65?tier():Math.random()*(tier()+1)|0;
     foes.push({x:25+Math.random()*(VW-50),y:-20,r:13+t*2,hp:[1,2,4,6][t],t,vx:(Math.random()-.5)*(30+t*30),vy:70+t*14+Math.random()*30,cool:1+Math.random()*2,flash:0});
