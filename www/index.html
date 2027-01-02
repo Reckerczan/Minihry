@@ -809,6 +809,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.75", d:"2.1.2027", t:"Dřevorubec: červená srdíčka, stromy rostou po dvou a od 1200 m přibývá nepřátel o polovinu."},
   {v:"1.74", d:"2.1.2027", t:"Dřevorubec: stromy, které se dají pokácet sekerou, a počítadlo dřeva."},
   {v:"1.73", d:"2.1.2027", t:"Člověče, nezlob se: kostka se při hodu kutálí a zní věrněji, figurky skáčou pomaleji a hlasitěji."},
   {v:"1.72", d:"2.1.2027", t:"Cihličky: skrytý život a bonusové kuličky, 3 nové mapy, plocha až dolů a místo „kolo“ je „level“."},
@@ -3518,7 +3519,7 @@ let plats, water, nextWater, vw=VW, vh=VH, cols, walls, foes, coins, p, cam, dis
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 // stromy: překážka jako bedna, porazí se deseti ranami sekery; stojí jen na trávě
 const TW=22, TH=62, CHOPS=10, SWING=.22;
-let trees, wood, nextTree, chop=null, chopT=0, pops=[];
+let trees, wood, nextTree, half=0, group=0, chop=null, chopT=0, pops=[];
 const treeAt=(x,y)=>trees.find(t=>x+PW>t.x&&x<t.x+TW&&y+PH>t.y-TH+.5&&y<t.y);
 // strom na daný sloupec, když se tam vejde; nepřátele z jeho místa odsune na jednu stranu
 function plant(i){
@@ -3526,9 +3527,11 @@ function plant(i){
   if(water[i]){
     const o=plats.find(o=>!o.k&&o.w>=72&&i*T>=o.x&&i*T<o.x+o.w);
     if(!o)return false; x=o.x+o.w*.64-TW/2; l=o.l;
+    if(trees.some(t=>Math.abs(t.x-x)<o.w))return false;
   } else {
     l=cols[i]; if(!l||[-1,0,1].some(d=>cols[i+d]!==l||walls[i+d]))return false;
     x=i*T+(T-TW)/2;
+    if(trees.some(t=>Math.abs(t.x-x)<TW+8))return false;
     const move=[];
     for(const f of foes){
       const w=f.croc?42:28;
@@ -3543,7 +3546,11 @@ function plant(i){
   return true;
 }
 function forest(){
-  for(let i=nextTree;i<cols.length-6;i++)if(plant(i)){nextTree=i+rnd(40,56);i=nextTree-1}
+  // stromy rostou po dvojicích: druhý co nejblíž za prvním, další dvojice za 40–70 m
+  for(let i=nextTree;i<cols.length-6;i++)if(plant(i)){
+    if(half){half=0;nextTree=Math.max(i+1,group+rnd(40,56))}else{half=1;group=i;nextTree=i+1}
+    i=nextTree-1;
+  }
 }
 // svět po sloupcích: výška země v dílcích (0 = díra) a bedny nad ní
 function extend(to){
@@ -3559,8 +3566,8 @@ function extend(to){
       gen=Math.max(1,Math.min(5,gen+(Math.random()<.5?-rnd(1,2):rnd(1,2)))); for(let i=rnd(3,5);i>0;i--)cols.push(gen);
     } else if(r<.46){ // bedny
       for(let i=0;i<2;i++)cols.push(gen); const h=rnd(1,2),w=rnd(1,2); for(let i=0;i<w;i++){walls[cols.length]=h;cols.push(gen)} for(let i=0;i<3;i++)cols.push(gen);
-    } else if(r<(x>=1200?.88:.62+.16*hard)){ // potvůrky; od 1200 m po dvou, ať je jich dvakrát víc
-      const two=x>=1200, n=two?rnd(8,9):rnd(5,7), a=cols.length; for(let i=0;i<n;i++)cols.push(gen);
+    } else if(r<.62+.16*hard){ // potvůrky; od 1200 m chodí často po dvou, celkem je jich asi o polovinu víc
+      const two=x>=1200&&Math.random()<.6, n=two?rnd(8,9):rnd(5,7), a=cols.length; for(let i=0;i<n;i++)cols.push(gen);
       const add=(from,to,at)=>{const croc=x>=400&&Math.random()<.5;
         foes.push({x:at*T,y:0,min:from*T,max:to*T-(croc?14:0),v:-(croc?30+30*hard:45+60*hard),dead:0,base:gen,...(croc?{croc:1,hp:2,stun:0}:{})})};
       if(two){add(a+1,a+3,a+2);add(a+5,a+n-1,a+n-2)}else add(a+1,a+n-1,a+n-2);
@@ -3592,7 +3599,7 @@ function river(){
 const top=i=>i<0?99:cols[i]?cols[i]+(walls[i]||0):0;       // výška pevné části
 const floor=i=>VH-top(i)*T;
 const solid=(x,y)=>{const i=Math.floor(x/T),h=top(i);return h>0&&y>=VH-h*T};
-function reset(){cols=[];walls={};foes=[];plats=[];water={};nextWater=800;gen=2;trees=[];wood=0;nextTree=rnd(40,70);chop=null;pops=[];extend(60);p={x:2*T,y:floor(2)-PH,vx:0,vy:0,on:true,face:1};cam=0;dist=0;lives=3;safe=2;buffer=0}
+function reset(){cols=[];walls={};foes=[];plats=[];water={};nextWater=800;gen=2;trees=[];wood=0;nextTree=rnd(40,70);half=0;group=0;chop=null;pops=[];extend(60);p={x:2*T,y:floor(2)-PH,vx:0,vy:0,on:true,face:1};cam=0;dist=0;lives=3;safe=2;buffer=0}
 function respawn(){ // nejbližší rovné místo před pádem
   let i=Math.floor(p.x/T); while(i>0&&!(cols[i]&&cols[i-1]&&!walls[i]&&!walls[i-1]&&!treeAt(i*T+4,floor(i)-PH-2)))i--;
   chop=null;
@@ -3843,7 +3850,7 @@ function draw(){
   c.globalAlpha=1;
   c.restore();
   rr(8,8,vw-16,30,10,"#14213dbb");c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textBaseline="middle";
-  c.textAlign="left";c.fillText("❤".repeat(lives),18,24);
+  c.textAlign="left";c.fillStyle="#ff3b4e";c.fillText("❤".repeat(lives),18,24);c.fillStyle="#fff";
   pile(74,30);c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textAlign="left";c.fillText(wood,112,24);c.textAlign="center";c.fillText(dist+" m",vw/2,24);c.textAlign="right";c.fillText("Rekord "+Math.max(dist,load(KEY)||0)+" m",vw-18,24);
 }
 // veselá cestovní melodie
@@ -3863,12 +3870,12 @@ const pause=()=>{state="pause";keys={l:0,r:0,j:0};show("<b>Pauza</b>","Pokračov
 const go=()=>{state="run";q("sk-over").hidden=true;refresh()};
 const fresh=()=>{Hub.set("skok",null);reset();go()};
 q("sk-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("skok"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
-q("sk-cont").onclick=()=>{const d=Hub.get("skok");if(!d)return;reset();({cols,walls,foes,p,cam,dist,lives,gen,safe}=d);trees=d.trees||[];wood=d.wood||0;nextTree=d.nextTree||cols.length+rnd(5,30);chop=null;pops=[];plats=d.plats||[];water=d.water||{};nextWater=d.nextWater||Math.max(800,cols.length+10);keys={l:0,r:0,j:0};pause()};
+q("sk-cont").onclick=()=>{const d=Hub.get("skok");if(!d)return;reset();({cols,walls,foes,p,cam,dist,lives,gen,safe}=d);trees=d.trees||[];wood=d.wood||0;nextTree=d.nextTree||cols.length+rnd(5,30);half=d.half||0;group=d.group||0;chop=null;pops=[];plats=d.plats||[];water=d.water||{};nextWater=d.nextWater||Math.max(800,cols.length+10);keys={l:0,r:0,j:0};pause()};
 q("sk-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("skok",null);Hub.drop(KEY);home()});
 Hub.add("skok",{screen,snap(){
   if(state==="menu")return;
   if(state==="over"||(!dist&&lives===3))return null;
-  return {trees,wood,nextTree,cols,walls,foes,plats,water,nextWater,p,cam,dist,lives,gen,safe};
+  return {trees,wood,nextTree,half,group,cols,walls,foes,plats,water,nextWater,p,cam,dist,lives,gen,safe};
 }});
 q("skpause").onclick=()=>state==="run"?pause():q("sk-start").click();
 q("skmusic").onclick=()=>{Snd.toggleMusic();refresh()};
