@@ -254,6 +254,13 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #sk-pad{display:flex;width:100%;max-width:420px;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #sk-pad button{height:66px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:26px;font-weight:700;flex:1;touch-action:none}
 #sk-pad button[data-k="j"]{flex:1.700;background:#1d6fdc;color:#fff;margin-left:14px}
+#heli [hidden]{display:none}
+#heli .body{display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
+#ht-wrap{position:relative;flex:1;min-height:0;margin:0 -12px;width:calc(100% + 24px)}
+#ht-field{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#ht-pad{display:flex;width:100%;max-width:420px;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ht-pad button{height:66px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:26px;font-weight:700;flex:1;touch-action:none}
+#ht-pad button[data-k="u"]{flex:1.7;background:#1d6fdc;color:#fff;margin-left:14px;font-size:22px}
 #tanky [hidden],#mys [hidden]{display:none}
 #tanky .body,#mys .body{display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto}
 #t-play,#y-play{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -652,6 +659,10 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <header class="bar"><button class="back" id="skback" aria-label="Zpět">←</button><h1>Dřevorubec</h1><div class="icons"><button id="skpause"></button><button id="skmusic"></button><button id="sksfx"></button></div></header>
 <div class="body"><div id="j2-wrap"><canvas id="sk-field" width="720" height="880" aria-label="Herní svět"></canvas>
 <div class="over" id="sk-over"><p id="sk-msg"></p><button class="big" id="sk-cont" hidden>Pokračovat ve hře</button><button class="big" id="sk-start">Hrát</button><button class="big alt" id="sk-reset" hidden>Vymazat rekord</button><button class="big alt" id="sk-menu" hidden>Do menu hry</button></div></div><div id="sk-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="j" aria-label="Skok">SKOK</button></div></div></div>
+<div id="heli" class="screen" hidden>
+<header class="bar"><button class="back" id="htback" aria-label="Zpět">←</button><h1>HeliTaxi</h1><div class="icons"><button id="htpause"></button><button id="htsfx"></button></div></header>
+<div class="body"><div id="ht-wrap"><canvas id="ht-field" aria-label="Skála s terasami"></canvas>
+<div class="over" id="ht-over"><p id="ht-msg"></p><button class="big" id="ht-cont" hidden>Pokračovat ve hře</button><button class="big" id="ht-start">Hrát</button><button class="big alt" id="ht-reset" hidden>Vymazat rekord</button></div></div><div id="ht-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="u" aria-label="Nahoru">▲ NAHORU</button></div></div></div>
 <div id="vesmir" class="screen" hidden>
 <header class="bar"><button class="back" id="wback" aria-label="Zpět">←</button><h1>Vesmírná bitva</h1><div class="icons"><button id="wpause"></button><button id="wsfx"></button></div></header>
 <div class="body"><div id="w-wrap"><canvas id="w-field" width="720" height="1120" aria-label="Vesmír"></canvas>
@@ -812,8 +823,9 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <button id="close">Zavřít</button>
 </dialog>
 <script>
-const GAMES = 22; // počet tlačítek v menu
+const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.80", d:"2.1.2027", t:"Nová hra HeliTaxi: vozíte vrtulníkem turisty na skalní terasy."},
   {v:"1.79", d:"2.1.2027", t:"Dřevorubec: hezčí tráva na zemi a oprava nápisu na závěru. Menší název na dlaždici."},
   {v:"1.78", d:"2.1.2027", t:"Dřevorubec: bedny nahradily skály."},
   {v:"1.77", d:"2.1.2027", t:"Dřevorubec: upravený závěrečný obraz (střecha, sekera a pařezy)."},
@@ -5491,6 +5503,286 @@ window.kachny={state:()=>G&&{level:G.level,score:G.score,ammo:G.ammo,left:G.left
 })();
 </script>
 <script>
+/* ---- HeliTaxi ---- */
+(() => {
+const q=id=>document.getElementById(id), app=q("app"), screen=q("heli"), cv=q("ht-field"), c=cv.getContext("2d");
+const VW=360, HW=48, HH=28, GAP=88, KEY="minihry.heli", CHUNK=30;
+const PAD={x:8,w:132}, SHOP={x:222,w:130};
+let VH=600, S=2, h, people, job, coins, count, fuel, cam, clock=0, state="menu", keys={l:0,r:0,u:0}, raf=0, last=0, acc=0, pops=[], wait=0, dry=0, chopT=0, beepT=0, fuelT=0, why="";
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
+// terasa číslo i (1 = nejnižší), vždy stejná; sousední jsou na různých stranách, aby se dalo prolétnout
+function ledge(i){
+  const w=108+Math.floor(hash(i)*30), side=[0,2,1][(i+(hash(Math.floor(i/3)+.5)<.5?0:1))%3];
+  const x=side===0?6+hash(i+7)*22:side===2?VW-w-6-hash(i+7)*22:(VW-w)/2+(hash(i+9)-.5)*44;
+  return {i,x,w,y:-(i*GAP+50)};
+}
+const maxLedge=()=>Math.min(60,6+Math.floor(count*.8));
+function reset(){
+  h={x:SHOP.x+40,y:-HH,vx:0,vy:0,on:0,face:-1,spin:0};
+  people=[];job=null;coins=0;count=0;fuel=100;pops=[];wait=0;dry=0;cam=40-VH;
+  h.on="ground"; station(); spawn(); spawn(); spawn();
+}
+// turista dole u nástupu (chce nahoru)
+function station(){people.push({at:0,x:34+rnd(0,30),look:rnd(0,3),walk:0,done:0})}
+// turista na terase (chce dolů), hlásí se bublinou „taxi“
+function spawn(){
+  const used=new Set(people.map(p=>p.at)); if(job)used.add(job.to);
+  const free=[]; for(let i=1;i<=maxLedge();i++)if(!used.has(i))free.push(i);
+  if(!free.length)return;
+  const i=free[rnd(0,free.length-1)], o=ledge(i);
+  people.push({at:i,x:Math.random()<.5?o.x+14:o.x+o.w-14,look:rnd(0,3),walk:0,done:0});
+}
+const plats=()=>{
+  const list=[{at:0,x:-50,w:VW+100,y:0}];
+  const a=Math.max(1,Math.floor((-(h.y)-250)/GAP));
+  for(let i=a;i<a+8;i++)list.push(ledge(i));
+  return list;
+};
+const baseY=at=>at?ledge(at).y:0;
+function end(text){
+  state="over";why=text;if(count>(load(KEY)||0))save(KEY,count);Hub.set("heli",null);
+  Snd.sfx([392,330,262],.25,"triangle");
+  show("<b>Konec hry</b><br>"+text+"<br>Odvezeno turistů: "+count+"<br>Rekord: "+(load(KEY)||0),"Hrát znovu");
+}
+function step(dt){
+  clock+=dt;
+  const thrust=keys.u&&fuel>0, dir=fuel>0?keys.r-keys.l:0;
+  // pohyb
+  if(dir)h.face=dir;
+  if(h.on===""){h.vx+=(dir*150-h.vx)*Math.min(1,dt*(dir?4:2.5))}else h.vx=0;
+  if(thrust){h.vy=Math.max(-150,h.vy-430*dt);h.on=""}
+  else if(h.on==="") h.vy=Math.min(fuel>0?105:170,h.vy+230*dt);
+  if(h.on!==""&&dir){ // bez plynu po plošině nejede, jen se otočí
+    h.vx=0}
+  if(h.on===""){
+    fuel=Math.max(0,fuel-(thrust?1.4:.4)*dt);
+    const py=h.y; h.x+=h.vx*dt; h.y+=h.vy*dt;
+    if(h.x<2){h.x=2;h.vx=Math.abs(h.vx)*.4} if(h.x>VW-HW-2){h.x=VW-HW-2;h.vx=-Math.abs(h.vx)*.4}
+    const cx=h.x+HW/2;
+    for(const o of plats()){
+      const th=o.at===0||o.y===0?999:14;
+      if(h.vy>=0&&py+HH<=o.y+1&&h.y+HH>=o.y&&cx>o.x-4&&cx<o.x+o.w+4){ // dosedl
+        if(h.vy>60)Snd.noise(.12,180,"lowpass",.5);
+        h.y=o.y-HH;h.vy=0;h.vx=0;h.on=o.y===0?"ground":o.i;break;
+      }
+      if(o.y!==0&&h.x+HW-6>o.x&&h.x+6<o.x+o.w&&h.y+HH>o.y+2&&h.y<o.y+th){ // náraz zdola nebo z boku, jen se odrazí
+        if(py>=o.y+th-2){h.y=o.y+th;h.vy=40}
+        else{const left=cx<o.x+o.w/2;h.x=left?o.x-HW+6:o.x+o.w-6;h.vx=left?-60:60}
+        Snd.noise(.08,300,"lowpass",.4);
+      }
+    }
+  }
+  h.spin+=dt*(h.on===""||thrust?38:fuel>0?12:0);
+  if(thrust){chopT-=dt;if(chopT<=0){chopT=.11;Snd.noise(.07,230,"lowpass",.22)}}
+  // tankování v dílně
+  const cx=h.x+HW/2, inShop=h.on==="ground"&&cx>SHOP.x, atStop=h.on==="ground"&&cx<PAD.x+PAD.w+6;
+  fuelT-=dt;
+  if(inShop&&coins>0&&fuel<=90&&fuelT<=0){coins--;fuel=Math.min(100,fuel+CHUNK);fuelT=.6;pop("−1 zlaťák",h.x+HW/2,h.y-6,"#8fe3ff");Snd.sfx([440,554,659],.07,"square")}
+  // turisté
+  const here=h.on===""?-1:h.on==="ground"?(atStop?0:-1):h.on;
+  for(const p of people){
+    if(p.done){p.done+=dt;p.x+=p.dir*30*dt;p.walk+=dt*10;continue}
+    if(!job&&here===p.at){
+      const d=h.x+HW/2-p.x;
+      if(Math.abs(d)<16){ // nastoupil
+        job={to:p.at?0:target(),from:p.at,look:p.look};p.gone=1;
+        if(!p.at)wait=2.5;
+        Snd.sfx([659,880],.09,"triangle");
+      } else {p.x+=Math.sign(d)*48*dt;p.walk+=dt*11}
+    } else p.walk=0;
+  }
+  // výstup
+  if(job&&here===job.to&&job.to!==job.from){
+    const o=job.to?ledge(job.to):null, out=job.to?(cx<o.x+o.w/2?1:-1):-1;
+    people.push({at:job.to,x:cx+out*18,look:job.look,walk:0,done:.01,dir:out});
+    coins++;count++;job=null;pop("+1 zlaťák",cx,h.y-6,"#ffe14d");Snd.sfx([784,988,1319],.09,"square");
+    if(count>(load(KEY)||0))save(KEY,count);
+  }
+  people=people.filter(p=>!p.gone&&!(p.done>1.6));
+  // noví turisté
+  if(wait>0){wait-=dt}else if(!people.some(p=>!p.at&&!p.done))station();
+  if(people.filter(p=>p.at&&!p.done).length<3&&Math.random()<dt*.5)spawn();
+  // málo paliva
+  if(fuel>0&&fuel<25){beepT-=dt;if(beepT<=0){beepT=1.4;Snd.sfx([880],.1,"square")}}
+  if(fuel<=0&&h.on!==""&&!(inShop&&coins>0)){dry+=dt;if(dry>1.2)end("Došlo palivo.")}else dry=0;
+  for(const o of pops)o.t+=dt; pops=pops.filter(o=>o.t<1);
+  camera(Math.min(1,dt*5));
+}
+// kam chce turista od nástupu: volná terasa, časem čím dál výš
+function target(){
+  const used=new Set(people.map(p=>p.at)), m=maxLedge(), free=[];
+  for(let i=1;i<=m;i++)if(!used.has(i))free.push(i);
+  return free.length?free[rnd(0,free.length-1)]:m+1;
+}
+const pop=(text,x,y,col)=>pops.push({text,x,y,col,t:0});
+function camera(k){const t=Math.min(40-VH,h.y-VH*.52);cam+=(t-cam)*k}
+/* ---- kreslení ---- */
+const rr=(x,y,w,ht,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,ht,r);c.fill()};
+const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const poly=(pts,col,line)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill();if(line){c.strokeStyle=line;c.lineWidth=1.5;c.lineJoin="round";c.stroke()}};
+const text=(s,x,y,size,col,align="center")=>{c.font="bold "+size+"px system-ui,sans-serif";c.textAlign=align;c.textBaseline="middle";c.fillStyle=col;c.fillText(s,x,y)};
+// jedna velká skála: hranaté balvany, které se posouvají s kamerou
+function rock(){
+  c.fillStyle="#7b6a5c";c.fillRect(0,0,VW,VH);
+  const W=90,H=70,a=Math.floor(cam/H)-1;
+  for(let r=a;r<=a+Math.ceil(VH/H)+1;r++)for(let k=-1;k<5;k++){
+    const n=r*31+k*7, x=k*W+(r&1)*45+hash(n)*18-9, y=r*H-cam+hash(n+1)*14-7;
+    const col=["#837163","#766557","#8a7869","#6f5f53"][Math.floor(hash(n+2)*4)];
+    poly([[x+8,y+4],[x+W*.55,y-2],[x+W-4,y+10],[x+W-9,y+H-9],[x+W*.4,y+H+1],[x+3,y+H-14]],col,"#5b4d43");
+    poly([[x+8,y+4],[x+W*.55,y-2],[x+W-4,y+10],[x+W*.5,y+18]],"#ffffff14");
+    if(hash(n+3)<.2){c.strokeStyle="#4e4239";c.lineWidth=1.5;c.beginPath();c.moveTo(x+30,y+20);c.lineTo(x+42,y+36);c.lineTo(x+38,y+52);c.stroke()}
+    if(hash(n+4)<.08)for(let j=0;j<5;j++)dot(x+14+j*6,y+H-10-(j%2)*4,4,j%2?"#5f8a3a":"#4e7632");
+  }
+}
+function terrace(o){
+  const y=o.y-cam; if(y<-30||y>VH+30)return;
+  c.fillStyle="#0000003a";c.beginPath();c.ellipse(o.x+o.w/2,y+20,o.w/2,9,0,0,7);c.fill();
+  poly([[o.x,y],[o.x+o.w,y],[o.x+o.w-5,y+10],[o.x+o.w*.7,y+17],[o.x+o.w*.35,y+13],[o.x+6,y+15]],"#b9b0a4","#4e443c");
+  c.fillStyle="#d9d2c6";c.fillRect(o.x,y,o.w,4);
+  c.strokeStyle="#8d8377";c.lineWidth=1;for(let x=o.x+24;x<o.x+o.w-8;x+=26){c.beginPath();c.moveTo(x,y+4);c.lineTo(x-3,y+12);c.stroke()}
+  rr(o.x+o.w/2-11,y+4,22,11,4,"#4e443c");text(o.i,o.x+o.w/2,y+10,9,"#fff");
+}
+const SHIRT=["#e8452f","#2f8bff","#2bb65a","#e0a100"];
+// turista: postavička s batohem, x = střed, y = podlaha
+function man(x,y,look,walk){
+  const s=walk?Math.sin(walk)*3:0;
+  c.strokeStyle="#2b3350";c.lineWidth=3;c.lineCap="round";c.beginPath();c.moveTo(x-2,y-9);c.lineTo(x-3-s,y-1);c.moveTo(x+2,y-9);c.lineTo(x+3+s,y-1);c.stroke();
+  rr(x-7,y-20,5,10,2,"#6b4a2b");rr(x-4,y-21,9,13,3,SHIRT[look]);
+  dot(x+.5,y-25,4.6,"#f0c29a");dot(x+2.4,y-25.5,.8,"#222");rr(x-5,y-31,11,4,2,"#f4f1e8");rr(x-2,y-33,6,4,2,"#f4f1e8");
+}
+function bubble(x,y){
+  x=Math.max(24,Math.min(VW-24,x));
+  rr(x-19,y-52+Math.sin(clock*5)*1.5,38,16,8,"#fff");poly([[x-3,y-37],[x+4,y-37],[x,y-31]],"#fff");text("taxi",x,y-43.5+Math.sin(clock*5)*1.5,11,"#14213d");
+}
+function ground(){
+  const y=-cam; if(y>VH+120||y<-10)return;
+  c.fillStyle="#9a5b2e";c.fillRect(0,y,VW,VH-y+2);c.fillStyle="#3fae3f";c.fillRect(0,y,VW,8);c.fillStyle="#6fd35a";c.fillRect(0,y,VW,3);
+  for(let x=14;x<VW;x+=36){dot(x,y+20,3,"#7d4520");dot(x+18,y+30,2,"#b87440")}
+  // nástup a výstup
+  rr(PAD.x,y-2,PAD.w,8,3,"#d9d2c6");
+  c.strokeStyle="#5b4d43";c.lineWidth=3;c.beginPath();c.moveTo(16,y-2);c.lineTo(16,y-52);c.stroke();
+  rr(6,y-66,40,18,4,"#ffd21f");text("TAXI",26,y-57,11,"#14213d");
+  rr(PAD.x+14,y+10,PAD.w-28,14,5,"#14213dcc");text("nástup · výstup",PAD.x+PAD.w/2,y+17,9,"#fff");
+  // dílna s pumpou
+  rr(272,y-62,80,62,3,"#c9ced8");poly([[266,y-60],[312,y-84],[358,y-60]],"#b03a2e","#6d221b");
+  rr(284,y-38,40,38,2,"#59606e");c.strokeStyle="#7d8594";c.lineWidth=1.5;for(let k=8;k<38;k+=7){c.beginPath();c.moveTo(286,y-38+k);c.lineTo(322,y-38+k);c.stroke()}
+  rr(286,y-56,52,13,3,"#14213d");text("SERVIS",312,y-49,9,"#fff");
+  rr(332,y-34,14,34,3,"#e8452f");rr(335,y-29,8,7,1,"#fff");c.strokeStyle="#222";c.lineWidth=2;c.beginPath();c.moveTo(346,y-26);c.quadraticCurveTo(356,y-12,346,y-4);c.stroke();
+  rr(SHOP.x,y-2,SHOP.w,8,3,"#ffd21f");for(let x=SHOP.x+8;x<SHOP.x+SHOP.w-8;x+=20)poly([[x,y-2],[x+8,y-2],[x+2,y+6],[x-6,y+6]],"#222");
+  rr(SHOP.x+14,y+10,SHOP.w-28,14,5,"#14213dcc");text("tankování",SHOP.x+SHOP.w/2,y+17,9,"#fff");
+}
+// vrtulník kreslený v rámečku HW×HH, nos míří doprava
+function copter(k,spin,busy){
+  k.lineCap="round";k.lineJoin="round";
+  const E=(x,y,rx,ry,col,line)=>{k.fillStyle=col;k.beginPath();k.ellipse(x,y,rx,ry,0,0,7);k.fill();if(line){k.strokeStyle=line;k.lineWidth=1.5;k.stroke()}};
+  const L=(a,col,w)=>{k.strokeStyle=col;k.lineWidth=w;k.beginPath();k.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)k.lineTo(a[i],a[i+1]);k.stroke()};
+  L([20,14,-4,10],"#e0a100",5);L([-4,11,-7,2],"#e0a100",4);                        // ocas
+  const t=Math.abs(Math.cos(spin*1.7))*7+1;L([-6,6-t,-6,6+t],"#dfe5ee",2);
+  L([19,22,17,27],"#2b3350",2);L([35,22,37,27],"#2b3350",2);L([11,28,44,28,47,25],"#2b3350",2.5); // ližiny
+  E(28,15,18,10,"#ffd21f","#7a5800");
+  k.fillStyle="#bfe6ff";k.beginPath();k.moveTo(32,7);k.quadraticCurveTo(47,8,46,15);k.lineTo(33,15);k.closePath();k.fill();k.strokeStyle="#2b3350";k.lineWidth=1.2;k.stroke();
+  k.fillStyle="#2b3350";for(let i=0;i<5;i++)k.fillRect(13+i*5,19,2.6,2.6);          // šachovnice taxíku
+  E(22,12,4,4,"#bfe6ff","#2b3350"); if(busy)E(22,13,2.4,2.4,"#f0c29a");
+  L([28,5,28,1],"#2b3350",2.5);
+  const w=Math.abs(Math.cos(spin))*24+5;L([28-w,1,28+w,1],"#33405c",2.5);E(28,1,2,1.6,"#2b3350");
+}
+function draw(){
+  c.setTransform(S,0,0,S,0,0);
+  rock();
+  const a=Math.max(1,Math.floor((-(cam+VH)-50)/GAP)), b=Math.ceil(-cam/GAP)+1;
+  for(let i=a;i<=b;i++)terrace(ledge(i));
+  ground();
+  // cílová terasa: praporek a šipka
+  if(job){const at=job.to, y=baseY(at)-cam, o=at?ledge(at):PAD, fx=o.x+o.w/2;
+    if(y>40&&y<VH+10){const j=Math.sin(clock*6)*3;poly([[fx-9,y-46+j],[fx+9,y-46+j],[fx,y-34+j]],"#ff3b4e","#fff");text("cíl",fx,y-55+j,11,"#fff")}}
+  for(const p of people){
+    const y=baseY(p.at)-cam; if(y<-10||y>VH+40)continue;
+    c.globalAlpha=p.done?Math.max(0,1-(p.done-.9)/.7):1;man(p.x,y,p.look,p.walk);c.globalAlpha=1;
+    if(p.at&&!p.done)bubble(p.x,y);
+  }
+  c.save();c.translate(h.x,h.y-cam);
+  if(h.face<0){c.translate(HW,0);c.scale(-1,1)}
+  else c.translate(0,0);
+  copter(c,h.spin,!!job);c.restore();
+  for(const o of pops){c.globalAlpha=1-o.t;c.lineWidth=4;c.strokeStyle="#14213d";c.font="bold 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.strokeText(o.text,o.x,o.y-cam-o.t*24);text(o.text,o.x,o.y-cam-o.t*24,14,o.col)}
+  c.globalAlpha=1;
+  hud();
+}
+function hud(){
+  rr(8,8,VW-16,50,12,"#14213dd0");
+  const low=fuel<25;
+  text("⛽",24,23,13,"#fff");rr(38,17,130,12,6,"#ffffff30");
+  if(fuel>0)rr(38,17,Math.max(8,130*fuel/100),12,6,low?(Math.floor(clock*4)%2?"#ff3b4e":"#ffb020"):fuel<50?"#ffb020":"#35d06a");
+  dot(196,23,8,"#ffd21f");dot(196,23,5,"#e8a800");text(coins,209,23,15,"#fff","left");
+  text("Odvezeno: "+count,VW-18,23,14,"#fff","right");
+  let s="Čeká turista dole i nahoře",col="#cfd8ee";
+  if(job)s=job.to?"Vez turistu na terasu "+job.to+" ▲":"Vez turistu dolů na výstup ▼";
+  if(low&&h.on!=="ground"){s=coins?"Málo paliva, leť do servisu!":"Málo paliva!";col="#ffb020"}
+  if(h.on==="ground"&&h.x+HW/2>SHOP.x&&fuel<=90&&!coins){s="Na tankování nemáš zlaťák";col="#ffb020"}
+  text(s,VW/2,45,12,col);
+  // šipky k turistům mimo obrazovku
+  const off=people.filter(p=>p.at&&!p.done);
+  const up=off.filter(p=>baseY(p.at)-cam<66), down=off.filter(p=>baseY(p.at)-cam>VH+10);
+  if(!job&&up.length){rr(VW/2-36,64,72,18,9,"#ffffffe0");text("▲ taxi "+up.length,VW/2,73,11,"#14213d")}
+  if(!job&&down.length){rr(VW/2-36,VH-24,72,18,9,"#ffffffe0");text("▼ taxi "+down.length,VW/2,VH-15,11,"#14213d")}
+}
+function size(){
+  const b=cv.getBoundingClientRect(); if(!b.width||!b.height)return;
+  VH=Math.max(460,Math.min(820,VW*b.height/b.width));
+  S=Math.min(3,(devicePixelRatio||1)*b.width/VW)||2;
+  const w=Math.round(VW*S), ht=Math.round(VH*S);
+  if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht;if(h)camera(1)}
+}
+const refresh=()=>Snd.icons("ht",state==="pause",state==="run"||state==="pause");
+function show(msg,btn){
+  const home=state==="menu", has=home&&!!Hub.get("heli");
+  q("ht-msg").innerHTML=msg;q("ht-start").textContent=has?"Nová hra":btn;q("ht-start").className=has?"big alt":"big";
+  q("ht-cont").hidden=!has;q("ht-reset").hidden=!home;q("ht-over").hidden=false;refresh()}
+function home(){reset();state="menu";show("Vozíš turisty na skalní terasy a zpátky. Za odvoz je zlaťák, za zlaťáky tankuješ v servisu.<br>Rekord: "+(load(KEY)||0)+" turistů","Hrát")}
+function frame(t){
+  size();
+  acc+=Math.min(.05,(t-last)/1000||0);last=t;
+  while(acc>=1/120){if(state==="run")step(1/120);else if(state==="menu"){clock+=1/120;h.spin+=.1}acc-=1/120}
+  draw(); raf=requestAnimationFrame(frame);
+}
+const release=()=>{keys={l:0,r:0,u:0}};
+const pause=()=>{state="pause";release();show("<b>Pauza</b>","Pokračovat")};
+const go=()=>{state="run";release();q("ht-over").hidden=true;refresh()};
+const fresh=()=>{Hub.set("heli",null);reset();go()};
+q("ht-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("heli"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
+q("ht-cont").onclick=()=>{const d=Hub.get("heli");if(!d)return;reset();({h,people,job,coins,count,fuel,wait}=d);size();camera(1);go()};
+q("ht-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("heli",null);Hub.drop(KEY);home()});
+Hub.add("heli",{screen,snap(){
+  if(state==="menu")return;
+  if(state==="over"||(!count&&!job&&fuel>=100&&h.on==="ground"))return null;
+  return {h,people,job,coins,count,fuel,wait};
+}});
+q("htpause").onclick=()=>state==="run"?pause():q("ht-start").click();
+q("htsfx").onclick=()=>{Snd.toggleSfx();refresh()};
+for(const b of q("ht-pad").children){
+  const k=b.dataset.k;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=1});
+  for(const t of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(t,()=>keys[k]=0);
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+}
+const MAP={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u"," ":"u"};
+addEventListener("keydown",e=>{const k=MAP[e.key];if(!screen.hidden&&k){e.preventDefault();keys[k]=1}});
+addEventListener("keyup",e=>{const k=MAP[e.key];if(!screen.hidden&&k)keys[k]=0});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")pause()});
+q("htback").onclick=()=>{if(state!=="menu")return home();cancelAnimationFrame(raf);screen.hidden=true;app.hidden=false};
+const tile=q("grid").children[22];
+tile.textContent="HeliTaxi";
+tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M62 70V14L74 4L100 8V70Z" fill="#8a7869"/><path d="M50 40H84L80 47L60 46Z" fill="#d9d2c6"/><rect y="62" width="100" height="8" rx="3" fill="#6fd35a"/></svg>');
+{const k=document.createElement("canvas");k.width=k.height=256;const x=k.getContext("2d");x.translate(40,78);x.scale(4,4);copter(x,0,true);
+  tile.lastChild.insertAdjacentHTML("beforeend",'<image x="-2" y="-4" width="66" height="66" href="'+k.toDataURL()+'"/>')}
+tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
+window.heli={state:()=>({state,fuel,coins,count,job,x:h.x,y:h.y,on:h.on,why}),people:()=>people,ledge,
+  set:o=>{if("fuel"in o)fuel=o.fuel;if("coins"in o)coins=o.coins;if("count"in o)count=o.count;if(o.h)Object.assign(h,o.h);camera(1)},
+  keys:o=>Object.assign(keys,o),tick:n=>{for(let i=0;i<n;i++)if(state==="run")step(1/120)}};
+})();
+</script>
+<script>
 /* ---- nápověda u jednotlivých her (otazník vpravo nahoře) ---- */
 (() => {
 const HELP={
@@ -5509,6 +5801,7 @@ const HELP={
  "pisk": "Střídavě pokládejte křížky a kolečka, vyhrává první pětka v řadě. Hrát lze proti počítači nebo proti kamarádovi.",
  "lode": "Ťukáním střílíte na moře počítače. Po zásahu střílíte znovu. Flotilu tvoří čtverec 2×2, loď 1×2, loď 1×3 a od pokročilé obtížnosti také loď ve tvaru L. Expert má navíc loď 1×4. Mapa má 7×7, 9×9 nebo 11×11 polí. Lodě se navzájem nedotýkají. Vyhrává ten, kdo potopí celou soupeřovu flotilu.",
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. V cestě stojí stromy: dá se na ně vyskočit a přeskočit je, nebo do nich narazit a pokácet je sekerou, za každý dostanete dřevo. Cílem je pokácet 100 stromů a postavit srub. Rekord se měří v uběhnutých metrech. Máte 3 životy.",
+"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá, šipkami letíte do stran. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
