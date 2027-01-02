@@ -825,6 +825,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.83", d:"2.1.2027", t:"HeliTaxi: noví turisté s lepší chůzí, na terase jich může čekat víc."},
   {v:"1.82", d:"2.1.2027", t:"HeliTaxi: nová šedá skála z vrstveného kamene."},
   {v:"1.81", d:"2.1.2027", t:"HeliTaxi: terasy dál od sebe a ovládání tažením prstu."},
   {v:"1.80", d:"2.1.2027", t:"Nová hra HeliTaxi: vozíte vrtulníkem turisty na skalní terasy."},
@@ -5505,11 +5506,125 @@ window.kachny={state:()=>G&&{level:G.level,score:G.score,ammo:G.ammo,left:G.left
 })();
 </script>
 <script>
+/* ---- HeliTaxi: turisté (postava z boku, dívá se doprava) ---- */
+const Turista=(()=>{
+// postava z boku, dívá se doprava; (0,0) = zem pod tělem, t = fáze kroku 0..1, walk=false = stojí
+const TAU=Math.PI*2;
+const SK="#f1c29b", SKD="#d99f77";
+function line(c,pts,col,w){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.lineJoin="round";c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
+function disc(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function shape(c,d,col,ol){const p=new Path2D(d);c.fillStyle=col;c.fill(p);if(ol){c.strokeStyle=ol;c.lineWidth=.8;c.lineJoin="round";c.stroke(p)}}
+const shade=(col,f)=>{let h=col.slice(1);if(h.length<6)h=[...h].map(x=>x+x).join("");return "#"+[0,2,4].map(i=>Math.round(parseInt(h.substr(i,2),16)*f).toString(16).padStart(2,"0")).join("")};
+// úhel od svislice dolů, kladný = dopředu
+const pt=(p,a,l)=>[p[0]+Math.sin(a)*l,p[1]+Math.cos(a)*l];
+// dvě kosti od a do b, ohyb (loket) dozadu
+function elbow(a,b,l1,l2){const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.min(l1+l2-.01,Math.hypot(dx,dy)),base=Math.atan2(dy,dx),k=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
+  return [a[0]+Math.cos(base+k)*l1,a[1]+Math.sin(base+k)*l1]}
+function person(c,s,t,walk){
+  const ph=t*TAU, A=walk?s.stride:0;
+  const leg=off=>{const f=ph+off, th=walk?A*Math.cos(f):(off?-.06:.08), kn=walk?.08+s.knee*Math.pow(Math.max(0,-Math.sin(f)),1.3)+.22*Math.max(0,Math.sin(f))*Math.max(0,Math.cos(f)):.04;
+    const K=pt([0,0],th,s.thigh), F=pt(K,th-kn,s.shin);
+    const swing=walk?Math.max(0,-Math.sin(f)):0, pitch=walk?(Math.cos(f)>.75&&!swing?-.25*(Math.cos(f)-.75)*4:swing*.35+(Math.cos(f)<-.7?.3:0)):0;
+    return {K,F,pitch}};
+  const near=leg(0), far=leg(Math.PI), lift=s.heel?4.2:2.2;
+  const hip=[0,-Math.max(near.F[1],far.F[1])-lift];
+  const at=p=>[p[0]+hip[0],p[1]+hip[1]];
+  const lean=s.lean+(walk?.03*Math.sin(ph*2):0), sh=[hip[0]+Math.sin(lean)*s.torso,hip[1]-Math.cos(lean)*s.torso];
+  const head=[sh[0]+Math.sin(lean)*(s.head+1.6)+(s.stoop||0),sh[1]-Math.cos(lean)*(s.head+1.6)+(s.stoop?1.2:0)];
+  const drawLeg=(L,dim)=>{const K=at(L.K),F=at(L.F);
+    c.save();const D=col=>dim?shade(col,.72):col;
+    line(c,[hip,K],D(s.upperLeg),s.legW);line(c,[K,F],D(s.lowerLeg),s.legW*.8);
+    if(s.sock)line(c,[[F[0]*.75+K[0]*.25,F[1]*.75+K[1]*.25],F],D(s.sock),s.legW*.82);
+    c.translate(F[0],F[1]);c.rotate(L.pitch);
+    if(s.heel){shape(c,"M-2,-1 L1.5,-.5 L6,2.8 Q7,4.2 5,4.2 L2.6,4.2 L-.4,1.4 Z",D(s.shoe));line(c,[[-1.4,0],[-1.8,4]],D(s.shoe),1.1)}
+    else shape(c,"M-2.6,-1.2 Q0,-2.4 2,-.8 L5,.2 Q6.6,.8 6,2.2 L-2.8,2.2 Z",D(s.shoe),"#00000055");
+    if(s.sole)line(c,[[-2.6,2],[6,2]],D(s.sole),1);
+    c.restore()};
+  const armL=s.arm, drawArm=(off,dim,hold)=>{c.save();const D=col=>dim?shade(col,.74):col;
+    const S=[sh[0]-.3,sh[1]+2];let E,H;
+    if(hold==="cane"){const f=ph, tipX=walk?9+6*Math.cos(f):11, up=walk?Math.max(0,-Math.sin(f))*4:0;
+      H=[S[0]+6+(walk?2.5*Math.cos(f):1),hip[1]-3-up*.5];E=elbow(S,H,armL,armL);
+      line(c,[H,[tipX,-up-.5]],s.cane,1.8);
+      if(s.crook){c.strokeStyle=s.cane;c.lineWidth=1.8;c.beginPath();c.arc(H[0]-2,H[1],2,Math.PI,TAU);c.stroke()}else line(c,[[H[0]-2.5,H[1]-.5],[H[0]+2,H[1]-.5]],s.cane,2.4)}
+    else{const a=walk?-s.swing*Math.cos(ph+off):(off?-.05:.08);E=pt(S,a,armL);H=pt(E,a+(walk?.35+.25*Math.max(0,-Math.cos(ph+off)):.18),armL)}
+    line(c,[S,E],D(s.sleeve),s.armW);line(c,[E,H],D(s.fore||s.sleeve),s.armW*.85);disc(c,H[0],H[1],1.7,off?SKD:SK);
+    if(hold&&hold!=="cane")hold(c,H,walk?Math.sin(ph)*.12:0);
+    c.restore()};
+  // vlasy za tělem
+  if(s.hairBack)s.hairBack(c,head,sh,walk?Math.sin(ph*2)*1.4:0);
+  if(s.pack)s.pack(c,sh,hip);
+  drawArm(Math.PI,true,s.farHold);
+  drawLeg(far,true);drawLeg(near,false);
+  // trup: kreslený v souřadnicích od boků, nahnutý
+  c.save();c.translate(hip[0],hip[1]);c.rotate(lean);s.body(c,s.torso,walk?Math.sin(ph*2)*.7:0);c.restore();
+  // hlava
+  line(c,[[sh[0],sh[1]+.5],[head[0]-.3,head[1]+s.head*.6]],SKD,s.head*.65);
+  const r=s.head;c.save();c.translate(head[0],head[1]);
+  disc(c,0,0,r,SK);disc(c,r*.95,r*.18,r*.2,SK);
+  if(s.old){line(c,[[r*.15,r*.45],[r*.55,r*.55]],SKD,.5);line(c,[[r*.1,-r*.45],[r*.65,-r*.5]],SKD,.45)}
+  disc(c,r*.45,-r*.08,r*.14,"#2b2330");line(c,[[r*.28,-r*.36],[r*.7,-r*.34]],s.brow||"#4a2f1f",r*.11);
+  if(s.lips)line(c,[[r*.55,r*.52],[r*.84,r*.5]],s.lips,r*.2);else line(c,[[r*.45,r*.52],[r*.75,r*.5]],"#a8554a",r*.12);
+  disc(c,-r*.18,r*.1,r*.19,SKD);
+  s.hat(c,r);c.restore();
+  drawArm(0,false,s.cane?"cane":s.hold);
+}
+/* ---- šaty a doplňky ---- */
+const torso=(col,w,ol,extra)=>(c,h)=>{shape(c,`M${-w},1 Q${-w-1},${-h*.5} ${-w+.4},${-h+1} Q0,${-h-2.4} ${w-.4},${-h+1} Q${w+1.2},${-h*.55} ${w-.4},1 Z`,col,ol);extra&&extra(c,h,w)};
+const glasses=(c,r)=>{c.strokeStyle="#333";c.lineWidth=.55;c.beginPath();c.arc(r*.48,-r*.08,r*.28,0,TAU);c.stroke();line(c,[[r*.2,-r*.08],[-r*.2,0]],"#333",.55)};
+const cap=(col,peak)=>(c,r)=>{shape(c,`M${-r*1.05},${-r*.2} Q${-r*.9},${-r*1.35} ${r*.2},${-r*1.15} Q${r*.9},${-r} ${r*.95},${-r*.5} Z`,col,"#00000055");peak>0?line(c,[[r*.7,-r*.55],[r*1.55,-r*.45]],col,r*.22):line(c,[[-r*.8,-r*.35],[-r*1.55,-r*.2]],col,r*.22)};
+const shortHair=col=>(c,r)=>shape(c,`M${-r*1.02},${r*.25} Q${-r*1.25},${-r*1.15} 0,${-r*1.15} Q${r*.95},${-r*1.15} ${r*.9},${-r*.45} Q${r*.1},${-r*.75} ${-r*.35},${-r*.3} L${-r*.5},${r*.2} Z`,col);
+const briefcase=(c,H,a)=>{c.save();c.translate(H[0],H[1]);c.rotate(a);line(c,[[-2,2.5],[-2,.5],[2,.5],[2,2.5]],"#3a2614",1);shape(c,"M-6,2.5 H6 V11 H-6 Z","#7a4b22","#3a2614");line(c,[[-6,5.5],[6,5.5]],"#3a2614",.7);disc(c,0,5.5,.9,"#e8c65a");c.restore()};
+const bag=col=>(c,H,a)=>{c.save();c.translate(H[0],H[1]);c.rotate(a*1.6);c.strokeStyle=col;c.lineWidth=.9;c.beginPath();c.arc(0,3,3,Math.PI,TAU);c.stroke();shape(c,"M-4.5,3 H4.5 L3.6,9 H-3.6 Z",col,"#00000066");disc(c,0,4.6,.8,"#ffd75a");c.restore()};
+const backpack=col=>(c,sh,hip)=>{const y=sh[1]+2;shape(c,`M${sh[0]-9},${y+3} Q${sh[0]-9},${y} ${sh[0]-5},${y} H${sh[0]-1} V${y+13} H${sh[0]-7} Q${sh[0]-10},${y+12} ${sh[0]-9},${y+3} Z`,col,"#00000066");line(c,[[sh[0]-9,y+7],[sh[0]-5,y+7]],"#00000055",.8)};
+const ADULT={thigh:13,shin:13,torso:19,head:6.4,arm:9,armW:3.8,legW:4.8,stride:.48,knee:1.05,swing:.5,lean:.03};
+const OLD={thigh:11.5,shin:11.5,torso:17,head:6.4,arm:8.6,armW:4,legW:4.8,stride:.24,knee:.55,swing:.2,lean:.3,stoop:1.5,old:true};
+const SMALL={thigh:6.5,shin:6.5,torso:12,head:6.2,arm:5.5,armW:3.4,legW:4.4,stride:.5,knee:1.2,swing:.7,lean:.04};
+const BIG={thigh:10,shin:10,torso:15,head:6.2,arm:7.2,armW:3.6,legW:4.5,stride:.52,knee:1.15,swing:.65,lean:.06};
+const TYPES=[
+["Muž v obleku",
+ {...ADULT,upperLeg:"#22335c",lowerLeg:"#22335c",shoe:"#1d1a1a",sleeve:"#2b4072",body:torso("#2b4072",4.6,"#17233f",(c,h)=>{shape(c,`M.8,${-h-.6} L4.2,${-h+1} L3,${-h*.45} Z`,"#fff");line(c,[[2.8,-h+.6],[3.6,-h*.55],[3,-h*.42]],"#d62d3a",1.3);disc(c,3.4,-h*.28,.7,"#111")}),hat:shortHair("#3b2415"),hold:briefcase}],
+["Modelka",
+ {...ADULT,torso:18,legW:3.9,armW:3,heel:true,stride:.44,lean:-.02,upperLeg:SK,lowerLeg:SK,shoe:"#d4142c",sleeve:SK,lips:"#d4142c",farHold:null,hold:bag("#d4142c"),
+  body:(c,h,b)=>{shape(c,`M-3.4,${-h*.34} Q-5,-1 -5.4,${6.5} L4.8,${6.5+b} Q4,-1 2.6,${-h*.34} Z`,"#1c1c24");shape(c,`M-3.4,${-h*.34} Q-2.6,${-h*.62} -4,${-h+1.5} Q0,${-h-1.8} 2.8,${-h+1} Q3.2,${-h*.8} 5.6,${-h*.66} Q5.4,${-h*.52} 2.6,${-h*.34} Z`,"#e8283f","#8d1424")},
+  hairBack:(c,H,sh,sw)=>shape(c,`M${H[0]},${H[1]-7} Q${H[0]-9},${H[1]-6} ${H[0]-8},${H[1]+2} Q${H[0]-7},${H[1]+8} ${H[0]-11-sw},${H[1]+14} Q${H[0]-7-sw},${H[1]+19} ${H[0]-2},${H[1]+15} Q${H[0]},${H[1]+8} ${H[0]},${H[1]} Z`,"#f3c545","#b98c1e"),
+  hat:(c,r)=>shape(c,`M${-r*.9},${r*.9} Q${-r*1.35},${-r*1.2} 0,${-r*1.2} Q${r*1.15},${-r*1.2} ${r*.98},${-r*.3} Q${r*.35},${-r*.9} ${-r*.1},${-r*.45} Q${-r*.25},${r*.3} ${-r*.4},${r*.9} Z`,"#f3c545")},
+ {...ADULT,torso:18,legW:3.9,armW:3,heel:true,stride:.44,lean:-.02,upperLeg:SK,lowerLeg:SK,shoe:"#17171c",sleeve:"#fdfbf6",fore:SK,lips:"#c9366b",hold:bag("#17171c"),
+  body:(c,h,b)=>{shape(c,`M-3.4,${-h*.36} Q-5,-1 -5.6,${7} L5,${7+b} Q4,-1 2.6,${-h*.36} Z`,"#ff5fa2","#a82862");shape(c,`M-3.4,${-h*.36} Q-2.6,${-h*.62} -4,${-h+1.5} Q0,${-h-1.8} 2.8,${-h+1} Q3.2,${-h*.8} 5.6,${-h*.66} Q5.4,${-h*.52} 2.6,${-h*.36} Z`,"#fdfbf6","#a8a49a");line(c,[[-3.4,-h*.36],[2.8,-h*.36]],"#17171c",1.4)},
+  hairBack:(c,H,sh,sw)=>shape(c,`M${H[0]},${H[1]-7} Q${H[0]-8.5},${H[1]-6} ${H[0]-7.5},${H[1]+3} L${H[0]-9-sw},${H[1]+20} L${H[0]-2-sw*.6},${H[1]+20} L${H[0]},${H[1]} Z`,"#3a1f16"),
+  hat:(c,r)=>{shape(c,`M${-r*.95},${r*.8} Q${-r*1.35},${-r*1.2} 0,${-r*1.18} Q${r*1.1},${-r*1.2} ${r},${-r*.4} L${-r*.05},${-r*.62} Q${-r*.25},${r*.2} ${-r*.35},${r*.8} Z`,"#3a1f16");line(c,[[r*.05,-r*.95],[r*.85,-r*.82]],"#111",r*.3)}}],
+["Důchodce s hůlkou",
+ {...OLD,upperLeg:"#6a6660",lowerLeg:"#6a6660",shoe:"#4a3122",sleeve:"#8a5a34",cane:"#7a4a1e",crook:true,brow:"#bbb",
+  body:torso("#8a5a34",5.2,"#4f3119",(c,h)=>{line(c,[[2.6,-h],[3.4,-1]],"#d9c7a4",1.4);for(let y=-h*.6;y<-1;y+=4)disc(c,3.6,y,.7,"#3a2412")}),
+  hat:(c,r)=>{line(c,[[r*.3,r*.34],[r*1.02,r*.44]],"#eee",r*.3);shape(c,`M${-r},${r*.35} Q${-r*1.15},${-r*.5} ${-r*.5},${-r*.6} L${-r*.35},${r*.15} Z`,"#e8e8e8");shape(c,`M${-r*1.1},${-r*.45} Q${-r*.7},${-r*1.35} ${r*.35},${-r*1.15} Q${r*1.5},${-r*.85} ${r*1.4},${-r*.55} Z`,"#5d6b52","#39432f")}},
+ {...OLD,upperLeg:"#3f4a63",lowerLeg:"#3f4a63",shoe:"#222",sleeve:"#c7493b",fore:"#c7493b",cane:"#3a2a1c",brow:"#bbb",
+  body:torso("#c7493b",5,"#7a2a22",(c,h)=>{for(let y=-h+3;y<0;y+=3.4)line(c,[[-4,y],[4,y]],"#ffffff55",.6);line(c,[[-2.5,-h],[-1.8,0]],"#2d2620",1.5);line(c,[[2.4,-h],[3,0]],"#2d2620",1.5)}),
+  hat:(c,r)=>{shape(c,`M${-r*1.08},${r*.45} Q${-r*1.4},${-r*.75} ${-r*.35},${-r*.8} Q${-r*.6},${-r*.1} ${-r*.4},${r*.35} Z`,"#f2f2f2");disc(c,r*.05,-r*.72,r*.16,"#fff8");glasses(c,r)}}],
+["Babička s hůlkou",
+ {...OLD,upperLeg:"#caa68c",lowerLeg:"#caa68c",shoe:"#3b2a33",sleeve:"#7b4b9a",cane:"#7a4a1e",crook:true,brow:"#aaa",hold:null,
+  body:(c,h,b)=>{shape(c,`M-4.4,${-h*.4} Q-6.5,3 -8,14 L6.6,${14+b} Q5.6,3 3.6,${-h*.4} Z`,"#7b4b9a","#47295c");torso("#7b4b9a",4.6,"#47295c")(c,h);shape(c,`M-5.6,${-h+2} Q0,${-h-2} 4.6,${-h+1.4} Q2,${-h*.5} -1,${-h*.35} Q-4,${-h*.6} -5.6,${-h+2} Z`,"#e9dcc0","#a8976f")},
+  hat:(c,r)=>{disc(c,-r*1.12,-r*.5,r*.5,"#cfd3da");shortHair("#dfe2e8")(c,r);glasses(c,r)}}],
+["Malé dítě",
+ {...SMALL,upperLeg:"#2f6fd0",lowerLeg:"#2f6fd0",shoe:"#e8452f",sole:"#fff",sleeve:"#ffd23f",
+  body:torso("#ffd23f",4,"#b08a10",(c,h)=>{shape(c,`M-3.8,1 V${-h*.5} H3.8 V1 Z`,"#2f6fd0");line(c,[[-2.4,-h*.5],[-1.6,-h]],"#2f6fd0",1.4);line(c,[[2.4,-h*.5],[2,-h]],"#2f6fd0",1.4);disc(c,2,-h*.36,.7,"#fff")}),
+  hat:(c,r)=>{shape(c,`M${-r*.95},${r*.3} Q${-r*1.2},${-r*.6} ${-r*.4},${-r*.7} L${-r*.3},${r*.15} Z`,"#a5672c");cap("#e8452f",1)(c,r)}}],
+["Velké dítě",
+ {...BIG,upperLeg:"#4a4f5c",lowerLeg:SK,sock:"#fff",shoe:"#eee",sole:"#c23b2c",sleeve:"#2fae62",body:torso("#2fae62",4.6,"#1c6b3c",(c,h)=>{shape(c,`M-4,${-h+1} Q-6,${-h+6} -2,${-h+5} Z`,"#248a4e");line(c,[[1.4,-h+1.6],[1.8,-h+7]],"#fff",.7)}),pack:backpack("#e8452f"),
+  hat:(c,r)=>{shortHair("#4a2c16")(c,r);cap("#1e63c9",-1)(c,r)}},
+ {...BIG,upperLeg:"#3b6ea8",lowerLeg:"#3b6ea8",shoe:"#ff6fa8",sole:"#fff",sleeve:"#ff8c3a",body:torso("#ff8c3a",4.4,"#b0561a",(c,h)=>{line(c,[[2.6,-h+1],[3.2,0]],"#fff",.8)}),pack:backpack("#7b4bd0"),
+  hairBack:(c,H,sh,sw)=>shape(c,`M${H[0]-3},${H[1]-5} Q${H[0]-12},${H[1]-6} ${H[0]-11-sw},${H[1]+7} Q${H[0]-8},${H[1]+2} ${H[0]-3},${H[1]} Z`,"#8a4a1e"),
+  hat:(c,r)=>{shortHair("#8a4a1e")(c,r);disc(c,-r*.95,-r*.55,r*.24,"#ff4d8d")}}]
+];
+const KINDS=TYPES.flatMap(t=>t.slice(1));
+KINDS.forEach(k=>{k.speed=k.old?24:k.thigh<9?32:k.thigh<12?44:46});
+return {KINDS,person};
+})();
 /* ---- HeliTaxi ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("heli"), cv=q("ht-field"), c=cv.getContext("2d");
 const VW=360, HW=48, HH=28, GAP=115, KEY="minihry.heli", CHUNK=30;
 const PAD={x:8,w:132}, SHOP={x:222,w:130};
+const KINDS=Turista.KINDS, MAN=.68; // měřítko postav
+const anyKind=()=>rnd(0,KINDS.length-1);
 let VH=600, S=2, h, people, job, coins, count, fuel, cam, clock=0, state="menu", keys={l:0,r:0,u:0}, raf=0, last=0, acc=0, pops=[], wait=0, dry=0, chopT=0, beepT=0, fuelT=0, why="";
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
@@ -5523,17 +5638,20 @@ const maxLedge=()=>Math.min(60,6+Math.floor(count*.8));
 function reset(){
   h={x:SHOP.x+40,y:-HH,vx:0,vy:0,on:0,face:-1,spin:0};tx=h.x;
   people=[];job=null;coins=0;count=0;fuel=100;pops=[];wait=0;dry=0;cam=40-VH;
-  h.on="ground"; station(); spawn(); spawn(); spawn();
+  h.on="ground"; station(); for(let i=0;i<4;i++)spawn();
 }
 // turista dole u nástupu (chce nahoru)
-function station(){people.push({at:0,x:34+rnd(0,30),look:rnd(0,3),walk:0,done:0})}
+function station(){people.push({at:0,x:34+rnd(0,30),look:anyKind(),walk:0,face:1,done:0})}
 // turista na terase (chce dolů), hlásí se bublinou „taxi“
 function spawn(){
-  const used=new Set(people.map(p=>p.at)); if(job)used.add(job.to);
-  const free=[]; for(let i=1;i<=maxLedge();i++)if(!used.has(i))free.push(i);
-  if(!free.length)return;
-  const i=free[rnd(0,free.length-1)], o=ledge(i);
-  people.push({at:i,x:Math.random()<.5?o.x+14:o.x+o.w-14,look:rnd(0,3),walk:0,done:0});
+  const m=maxLedge(), on=at=>people.filter(p=>p.at===at&&!p.done), taken=job?job.to:-1;
+  const free=[], join=[];
+  for(let i=1;i<=m;i++)if(i!==taken){const n=on(i).length;if(!n)free.push(i);else if(n<3)join.push(i)}
+  const from=join.length&&(!free.length||Math.random()<.45)?join:free;
+  if(!from.length)return;
+  const i=from[rnd(0,from.length-1)], o=ledge(i);
+  const spots=[o.x+13,o.x+o.w/2,o.x+o.w-13].filter(x=>!on(i).some(p=>Math.abs(p.x-x)<34));
+  if(spots.length)people.push({at:i,x:spots[rnd(0,spots.length-1)],look:anyKind(),walk:0,face:1,done:0});
 }
 let tx=0, finger=null;
 const clampX=x=>Math.max(2,Math.min(VW-HW-2,x));
@@ -5585,28 +5703,35 @@ function step(dt){
   if(inShop&&coins>0&&fuel<=90&&fuelT<=0){coins--;fuel=Math.min(100,fuel+CHUNK);fuelT=.6;pop("−1 zlaťák",h.x+HW/2,h.y-6,"#8fe3ff");Snd.sfx([440,554,659],.07,"square")}
   // turisté
   const here=h.on===""?-1:h.on==="ground"?(atStop?0:-1):h.on;
+  const mid=h.x+HW/2;
+  let next=null;
+  if(!job)for(const p of people)if(!p.done&&p.at===here&&(!next||Math.abs(mid-p.x)<Math.abs(mid-next.x)))next=p;
   for(const p of people){
-    if(p.done){p.done+=dt;p.x+=p.dir*30*dt;p.walk+=dt*10;continue}
-    if(!job&&here===p.at){
-      const d=h.x+HW/2-p.x;
+    const k=KINDS[p.look];
+    if(p.done){ // odchází, na terase se zastaví u kraje
+      p.done+=dt; const o=p.at?ledge(p.at):null, x=p.x+p.dir*k.speed*.7*dt;
+      if(o&&(x<o.x+7||x>o.x+o.w-7))p.walk=0; else{p.x=x;p.walk+=k.speed*.7*dt}
+      p.face=p.dir;
+    } else if(p===next){
+      const d=mid-p.x;
       if(Math.abs(d)<16){ // nastoupil
         job={to:p.at?0:target(),from:p.at,look:p.look};p.gone=1;
         if(!p.at)wait=2.5;
         Snd.sfx([659,880],.09,"triangle");
-      } else {p.x+=Math.sign(d)*48*dt;p.walk+=dt*11}
-    } else p.walk=0;
+      } else {p.face=Math.sign(d);p.x+=p.face*k.speed*dt;p.walk+=k.speed*dt}
+    } else {p.walk=0;p.face=mid<p.x?-1:1}
   }
   // výstup
   if(job&&here===job.to&&job.to!==job.from){
     const o=job.to?ledge(job.to):null, out=job.to?(cx<o.x+o.w/2?1:-1):-1;
-    people.push({at:job.to,x:cx+out*18,look:job.look,walk:0,done:.01,dir:out});
+    people.push({at:job.to,x:cx+out*18,look:job.look,walk:0,face:out,done:.01,dir:out});
     coins++;count++;job=null;pop("+1 zlaťák",cx,h.y-6,"#ffe14d");Snd.sfx([784,988,1319],.09,"square");
     if(count>(load(KEY)||0))save(KEY,count);
   }
-  people=people.filter(p=>!p.gone&&!(p.done>1.6));
+  people=people.filter(p=>!p.gone&&!(p.done>2.4));
   // noví turisté
   if(wait>0){wait-=dt}else if(!people.some(p=>!p.at&&!p.done))station();
-  if(people.filter(p=>p.at&&!p.done).length<3&&Math.random()<dt*.5)spawn();
+  if(people.filter(p=>p.at&&!p.done).length<5&&Math.random()<dt*.5)spawn();
   // málo paliva
   if(fuel>0&&fuel<25){beepT-=dt;if(beepT<=0){beepT=1.4;Snd.sfx([880],.1,"square")}}
   if(fuel<=0&&h.on!==""&&!(inShop&&coins>0)){dry+=dt;if(dry>1.2)end("Došlo palivo.")}else dry=0;
@@ -5649,17 +5774,16 @@ function terrace(o){
   c.fillStyle="#f6efdd";c.fillRect(o.x,y,o.w,4);
   rr(o.x+o.w/2-11,y+4,22,11,4,"#2f2a24");text(o.i,o.x+o.w/2,y+10,9,"#fff");
 }
-const SHIRT=["#e8452f","#2f8bff","#2bb65a","#e0a100"];
-// turista: postavička s batohem, x = střed, y = podlaha
-function man(x,y,look,walk){
-  const s=walk?Math.sin(walk)*3:0;
-  c.strokeStyle="#2b3350";c.lineWidth=3;c.lineCap="round";c.beginPath();c.moveTo(x-2,y-9);c.lineTo(x-3-s,y-1);c.moveTo(x+2,y-9);c.lineTo(x+3+s,y-1);c.stroke();
-  rr(x-7,y-20,5,10,2,"#6b4a2b");rr(x-4,y-21,9,13,3,SHIRT[look]);
-  dot(x+.5,y-25,4.6,"#f0c29a");dot(x+2.4,y-25.5,.8,"#222");rr(x-5,y-31,11,4,2,"#f4f1e8");rr(x-2,y-33,6,4,2,"#f4f1e8");
+// turista: x = střed, y = podlaha; krok se řídí ušlou vzdáleností, aby nohy neklouzaly
+function man(x,y,p){
+  const k=KINDS[p.look]||KINDS[0], cycle=4*Math.sin(k.stride)*(k.thigh+k.shin)*MAN;
+  c.save();c.translate(x,y);c.scale((p.face<0?-1:1)*MAN,MAN);
+  Turista.person(c,k,(p.walk/cycle)%1,p.walk>0);c.restore();
 }
-function bubble(x,y){
-  x=Math.max(24,Math.min(VW-24,x));
-  rr(x-19,y-52+Math.sin(clock*5)*1.5,38,16,8,"#fff");poly([[x-3,y-37],[x+4,y-37],[x,y-31]],"#fff");text("taxi",x,y-43.5+Math.sin(clock*5)*1.5,11,"#14213d");
+const height=p=>{const k=KINDS[p.look]||KINDS[0];return (k.thigh+k.shin+k.torso+k.head*2+7-(k.old?3:0))*MAN};
+function bubble(x,y){ // y = temeno hlavy
+  x=Math.max(24,Math.min(VW-24,x)); const t=y+Math.sin(clock*5+x)*1.5;
+  rr(x-18,t-23,36,15,8,"#fff");poly([[x-3,t-9],[x+4,t-9],[x,y-3]],"#fff");text("taxi",x,t-15,11,"#14213d");
 }
 function ground(){
   const y=-cam; if(y>VH+120||y<-10)return;
@@ -5704,9 +5828,9 @@ function draw(){
     if(y>40&&y<VH+10){const j=Math.sin(clock*6)*3;poly([[fx-9,y-46+j],[fx+9,y-46+j],[fx,y-34+j]],"#ff3b4e","#fff");text("cíl",fx,y-55+j,11,"#fff")}}
   for(const p of people){
     const y=baseY(p.at)-cam; if(y<-10||y>VH+40)continue;
-    c.globalAlpha=p.done?Math.max(0,1-(p.done-.9)/.7):1;man(p.x,y,p.look,p.walk);c.globalAlpha=1;
-    if(p.at&&!p.done)bubble(p.x,y);
+    c.globalAlpha=p.done?Math.max(0,Math.min(1,(2.4-p.done)/.7)):1;man(p.x,y,p);c.globalAlpha=1;
   }
+  for(const p of people)if(p.at&&!p.done)bubble(p.x,baseY(p.at)-cam-height(p));
   c.save();c.translate(h.x,h.y-cam);
   if(h.face<0){c.translate(HW,0);c.scale(-1,1)}
   else c.translate(0,0);
@@ -5812,7 +5936,7 @@ const HELP={
  "pisk": "Střídavě pokládejte křížky a kolečka, vyhrává první pětka v řadě. Hrát lze proti počítači nebo proti kamarádovi.",
  "lode": "Ťukáním střílíte na moře počítače. Po zásahu střílíte znovu. Flotilu tvoří čtverec 2×2, loď 1×2, loď 1×3 a od pokročilé obtížnosti také loď ve tvaru L. Expert má navíc loď 1×4. Mapa má 7×7, 9×9 nebo 11×11 polí. Lodě se navzájem nedotýkají. Vyhrává ten, kdo potopí celou soupeřovu flotilu.",
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. V cestě stojí stromy: dá se na ně vyskočit a přeskočit je, nebo do nich narazit a pokácet je sekerou, za každý dostanete dřevo. Cílem je pokácet 100 stromů a postavit srub. Rekord se měří v uběhnutých metrech. Máte 3 životy.",
-"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá. Do stran letíte tažením prstu po obrazovce. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
+"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá. Do stran letíte tažením prstu po obrazovce. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Když jich čeká na terase víc, nastoupí ten nejblíž. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
