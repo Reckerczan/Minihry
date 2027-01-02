@@ -97,6 +97,9 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #kctl button:active{background:var(--blue2)}
 #cinfo{display:flex;gap:6px;margin-bottom:8px;font-size:14px}
 #cinfo div{flex:1;background:var(--card);border-radius:12px;padding:8px;text-align:center;font-weight:700}
+#cinfo div{flex:1 1 auto;padding:8px 2px;font-size:13px;white-space:nowrap;min-height:33px}
+#cinfo #clives{flex:0 0 86px;font-size:11px;display:flex;align-items:center;justify-content:center}
+#cihly .body{padding-bottom:4px}
 #cfield{display:block;width:100%;max-width:calc((100vh - var(--sat) - var(--sab) - 140px)*360/560);margin:0 auto;aspect-ratio:360/560;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
 .icons{margin-left:auto;display:flex;gap:6px}
 .icons button{width:42px;height:42px;border-radius:50%;background:var(--card);color:var(--text);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
@@ -449,7 +452,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <button class="big" id="cstart">Hrát</button>
 </div>
 <div id="cplay" hidden>
-<div id="cinfo"><div>Body: <span id="cscore">0</span></div><div>Kolo: <span id="clevel">1</span></div><div>Rekord: <span id="cbest">0</span></div><div id="clives" aria-label="životy"></div></div>
+<div id="cinfo"><div>Body: <span id="cscore">0</span></div><div>Level: <span id="clevel">1</span></div><div>Rekord: <span id="cbest">0</span></div><div id="clives" aria-label="životy"></div></div>
 <canvas id="cfield" width="720" height="1120"></canvas>
 </div>
 </div>
@@ -803,6 +806,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.72", d:"2.1.2027", t:"Cihličky: skrytý život a bonusové kuličky, 3 nové mapy, plocha až dolů a místo „kolo“ je „level“."},
   {v:"1.71", d:"2.1.2027", t:"Vesmírná bitva: opraveno, že od určité chvíle přilétaly jen velké lodě."},
   {v:"1.70", d:"2.1.2027", t:"Vesmírná bitva: zbraně i nepřátelské lodě se zlepšují pomaleji a velké lodě vydrží dvakrát víc."},
   {v:"1.69", d:"2.1.2027", t:"Tma v domě: kabel září od zdroje, nejdřív se zapojuje rozvodná skříň, dům je vidět i u kabelu a střecha má červené tašky."},
@@ -1605,44 +1609,59 @@ window.kulicky = { state: () => ({grid, state, score, music: Snd.playing()}), pu
 </script>
 <script>
 (() => {
-const W = 360, H = 560, PW = 76, PY = 520, R = 8, BW = 48, BH = 22;
+const W = 360, PW = 76, PY = 520, R = 8, BW = 48, BH = 22;
 const COL = ["#e53935","#f57c00","#f5b301","#2e9e44","#1e6fd9","#8e6ad8"];
 const ctx = $("cfield").getContext("2d");
-let pad, ball, bricks, score, level, lives, state = "off", raf = 0, last = 0, keys = 0;
+let pad, balls, drops, bricks, score, level, lives, state = "off", raf = 0, last = 0, keys = 0;
+// plocha sahá až dolů k liště telefonu; destička zůstává na svém místě, pod ní je prostor na prst
+let H = 560;
+const MAXLIVES = 6;
 const SONG = { beat:.2, bass:[-9,-4,-2,-7], tune:[3,7,10,7,12,10,7,null, 5,8,12,8,15,12,8,null, 7,10,14,10,15,14,10,7, 5,8,10,14,12,null,10,null] };
 const SFX = { pad:[[220],.09], wall:[[440],.07], brick:[[660],.08] };
 const sfx = n => Snd.sfx(...SFX[n]);
 const refresh = () => { Snd.icons("c", state === "pause", !$("cplay").hidden); Snd.music(!$("cihly").hidden && state !== "pause" && !document.hidden ? SONG : null); };
-// čtyři tvary stěny, po čtvrtém kole se opakují (rychleji)
+// tvary stěny, po posledním se opakují (rychleji)
 const SHAPES = [
   () => true,
   (x,y) => Math.abs(x-3) <= y,
   (x,y) => (x+y) % 2 === 0,
-  x => x % 3 !== 1
+  x => x % 3 !== 1,
+  (x,y) => x === 0 || x === 6 || y === 0 || y === 5 || (x === 3 && (y === 2 || y === 3)),   // rám se středem
+  (x,y) => [".##.##.","#######","#######",".#####.","..###..","...#..."][y][x] === "#",   // srdce
+  (x,y) => [".#####.","..###..","...#...","...#...","..###..",".#####."][y][x] === "#" || y === 0 || y === 5   // přesýpací hodiny
 ];
 function build() {
   bricks = [];
   for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++)
-    if (SHAPES[(level-1)%4](x,y)) bricks.push({x:12+x*BW, y:40+y*BH, c:COL[y]});
+    if (SHAPES[(level-1)%SHAPES.length](x,y)) bricks.push({x:12+x*BW, y:40+y*BH, c:COL[y]});
+  // skrytá překvapení: od 2. levelu bonusové kuličky, v každém 5. levelu navíc život (jiná cihlička)
+  const free = [...bricks], pick = () => free.splice(Math.random()*free.length|0, 1)[0];
+  if (level >= 2) pick().multi = 1;
+  if (level % 5 === 0) pick().life = 1;
 }
 const START = [220, 290, 380];
 let diff = Math.min(2, load("minihry.cihly.obtiznost")), startBest = 0;
 const key = () => "minihry.cihly." + diff;
 const speed = () => Math.min(560, START[diff] + (level-1)*30);
-function hold() { ball = {x:pad, y:PY-R-1, vx:0, vy:0}; state = "ready"; }
+function hold() { balls = [{x:pad, y:PY-R-1, vx:0, vy:0}]; state = "ready"; }
 function launch() {
   if (state !== "ready") return;
-  const a = (Math.random()*.6-.3);
-  ball.vx = Math.sin(a)*speed(); ball.vy = -Math.cos(a)*speed(); state = "run";
+  const a = (Math.random()*.6-.3), b = balls[0];
+  b.vx = Math.sin(a)*speed(); b.vy = -Math.cos(a)*speed(); state = "run";
 }
 const movePad = x => { pad = Math.max(PW/2, Math.min(W-PW/2, x)); };
 function info() {
   if (score > load(key())) save(key(), score);
   $("cbest").textContent = Math.max(score, load(key())); $("cscore").textContent = score; $("clevel").textContent = level; $("clives").textContent = "❤️".repeat(lives) || "–"; }
-function step(dt) {
-  if (keys) movePad(pad + keys*420*dt);
-  if (state === "ready") { ball.x = pad; return; }
-  const b = ball;
+// tři nové kuličky z rozbité cihličky, každá jiným náhodným směrem (ne skoro vodorovně)
+function burst(x,y) {
+  for (let i = 0; i < 3; i++) {
+    const a = (Math.random()*2.4-1.2), up = Math.random() < .5 ? -1 : 1;
+    balls.push({x, y, vx:Math.sin(a)*speed(), vy:up*Math.cos(a)*speed()});
+  }
+}
+// pohyb jedné kuličky; vrací false, když propadla
+function move(b,dt) {
   b.x += b.vx*dt; b.y += b.vy*dt;
   if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); sfx("wall"); }
   if (b.x > W-R) { b.x = W-R; b.vx = -Math.abs(b.vx); sfx("wall"); }
@@ -1659,17 +1678,45 @@ function step(dt) {
     if (Math.abs(dx) > Math.abs(dy)) b.vx = Math.sign(dx)*Math.abs(b.vx);
     else b.vy = (Math.sign(dy) || -Math.sign(b.vy))*Math.abs(b.vy);
     bricks.splice(i,1); score += 10; info(); sfx("brick");
+    if (k.multi) { burst(k.x+BW/2, k.y+BH/2); Snd.sfx([523,784,1047],.08); }
+    if (k.life) drops.push({x:k.x+BW/2, y:k.y+BH/2});
     break;
   }
+  return b.y <= H+R;
+}
+function step(dt) {
+  if (keys) movePad(pad + keys*420*dt);
+  // padající srdíčko: život se připíše jen po chycení destičkou
+  drops = drops.filter(h => {
+    h.y += 140*dt;
+    if (h.y+9 >= PY && h.y-9 <= PY+12 && Math.abs(h.x-pad) <= PW/2+9) {
+      lives = Math.min(MAXLIVES, lives+1); info(); Snd.sfx([659,880,1319],.1); return false;
+    }
+    return h.y < H+20;
+  });
+  if (state === "ready") { balls[0].x = pad; return; }
+  for (const b of [...balls]) if (!move(b,dt)) balls.splice(balls.indexOf(b),1);
   if (!bricks.length) { level++; build(); hold(); info(); return; }
-  if (b.y > H+R) {
+  // život se ztrácí, až když nezbyde žádná kulička
+  if (!balls.length) {
     lives--; info();
     if (lives) hold();
-    else { state = "over"; ask(score > startBest ? "Nový rekord!" : "Konec hry", `Získané body: ${score}, kolo ${level}`, "Hrát znovu"); if (score > startBest) confetti(); }
+    else { state = "over"; drops = []; ask(score > startBest ? "Nový rekord!" : "Konec hry", `Získané body: ${score}, level ${level}`, "Hrát znovu"); if (score > startBest) confetti(); }
   }
+}
+// plocha vyplní výšku až ke spodnímu okraji
+function size() {
+  const cv = $("cfield"), w = cv.clientWidth;
+  if (!w) return;
+  const bottom = cv.closest(".body").getBoundingClientRect().bottom - 4;
+  const h = Math.floor(Math.max(w*560/360, bottom - cv.getBoundingClientRect().top));
+  if (cv.style.height !== h+"px") cv.style.height = h+"px";
+  H = h*360/w;
+  if (cv.height !== Math.round(H*2)) cv.height = Math.round(H*2);
 }
 function box(x,y,w,h,r,f) { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill(); }
 function draw() {
+  size();
   ctx.setTransform(2,0,0,2,0,0);
   const sky = ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#101a3a"); sky.addColorStop(1,"#27457a");
   ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
@@ -1677,7 +1724,10 @@ function draw() {
   for (let i = 0; i < 30; i++) ctx.fillRect((i*i*71+i*37)%W, (i*i*53+i*101)%H, 2, 2);
   for (const k of bricks) { box(k.x+2,k.y+2,BW-4,BH-4,5,k.c); box(k.x+6,k.y+5,BW-12,3,2,"#ffffff66"); }
   box(pad-PW/2,PY,PW,12,6,"#e8eefb"); box(pad-PW/2+14,PY+3,PW-28,6,3,"#2b7de9");
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ball.x,ball.y,R,0,7); ctx.fill();
+  ctx.fillStyle = "#fff"; for (const b of balls) { ctx.beginPath(); ctx.arc(b.x,b.y,R,0,7); ctx.fill(); }
+  ctx.font = "18px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const h of drops) ctx.fillText("❤️", h.x, h.y);
+  ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
   if (state === "pause") { ctx.font = "700 30px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("Pauza", W/2, 370); }
   if (state === "ready") { ctx.font = "700 18px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("Klepni a vystřel", W/2, 370); }
 }
@@ -1686,7 +1736,7 @@ function frame(t) {
   if (state === "run" || state === "ready") for (let i = 0; i < 5 && (state === "run" || state === "ready"); i++) step(dt/5);
   draw(); raf = requestAnimationFrame(frame);
 }
-function reset() { score = 0; level = 1; lives = 3; pad = W/2; keys = 0; startBest = load(key()); build(); hold(); info(); }
+function reset() { score = 0; level = 1; lives = 3; pad = W/2; keys = 0; drops = []; startBest = load(key()); build(); hold(); info(); }
 function choose(d) {
   diff = d; save("minihry.cihly.obtiznost", d);
   for (const o of document.querySelectorAll("#csetup .opt")) o.setAttribute("aria-pressed", +o.dataset.d === d);
@@ -1745,14 +1795,15 @@ Hub.add("cihly", {screen: $("cihly"), menu: $("csetup"), play: $("cstart"),
   snap() {
     if ($("cplay").hidden) return;
     if (state === "over" || (!score && lives === 3)) return null;
-    return {diff, score, level, lives, startBest, bricks, pad, ball, st: state === "pause" ? resume : state};
+    return {diff, score, level, lives, startBest, bricks, pad, balls, drops, st: state === "pause" ? resume : state};
   },
   resume(d) {
     choose(d.diff); $("csetup").hidden = true; $("cplay").hidden = false; reset();
-    ({score, level, lives, startBest, bricks, pad, ball} = d); resume = d.st; state = "pause"; info();
+    ({score, level, lives, startBest, bricks, pad} = d); balls = d.balls || [d.ball]; drops = d.drops || []; resume = d.st; state = "pause"; info();
     last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); refresh();
   }});
-window.cihly = { state: () => ({music: Snd.playing(), state, score, level, lives, bricks: bricks?.length, pad, x: ball?.x}), follow: () => movePad(ball.x + 15), clear: () => bricks.splice(1) };
+window.cihly = { state: () => ({music: Snd.playing(), state, score, level, lives, bricks: bricks?.length, pad, x: balls?.[0]?.x, balls: balls?.length, drops: drops?.length, H}), follow: () => movePad(balls[0].x + 15), clear: () => bricks.splice(1),
+  set: o => { if (o.level) { level = o.level; build(); hold(); info(); } if (o.lives) { lives = o.lives; info(); } if (o.score) { score = o.score; info(); } }, world: () => ({bricks, balls, drops, pad}), tick: n => { for (let i = 0; i < n; i++) if (state === "run" || state === "ready") step(1/300); } };
 })();
 </script>
 <script>
@@ -5196,7 +5247,7 @@ const HELP={
  "pexeso": "Otočte dvě karty. Když jsou stejné, zůstanou odkryté, jinak se otočí zpět. Ve dvou hráč po nalezené dvojici hraje znovu a vyhrává ten s více dvojicemi. Sami se snažte o co nejméně tahů. V rozložení 5×5 je prostřední pole volné.",
  "ludo": "Figurku nasadíte po hození šestky a po šestce házíte znovu. Když nemáte čím táhnout na cestě ani v domečku, máte tři pokusy. Soupeřova figurka, na kterou stoupnete, se vrátí na start. Na vlastní figurku stoupnout nejde. Vyhrává, kdo má jako první všechny čtyři figurky v domečku.",
  "kulicky": "Padající kuličky posouvejte a otáčejte tlačítky, ťuknutím na hrací plochu je shodíte. Když se dotýkají čtyři a víc stejné barvy, zmizí. Hra končí, když se sklenice zaplní.",
- "cihly": "Posouvejte destičku prstem doleva a doprava a odrážejte kuličku do cihliček. Klepnutím kuličku vystřelíte. Po sestřelení všech cihliček přijde další kolo. Máte 3 životy. Obtížnost určuje počáteční rychlost kuličky a každá má vlastní rekord.",
+ "cihly": "Posouvejte destičku prstem doleva a doprava a odrážejte kuličku do cihliček. Klepnutím kuličku vystřelíte. Po sestřelení všech cihliček přijde další level. Máte 3 životy, nejvýš jich můžete mít 6. V každém 5. levelu je v jedné cihličce schované srdíčko, chyťte ho destičkou. Od 2. levelu je pod jednou cihličkou schovaný bonus se třemi kuličkami navíc, život ztratíte, až když nezbyde žádná. Obtížnost určuje počáteční rychlost kuličky a každá má vlastní rekord.",
  "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Po odchodu ze hry vám body zůstanou.",
  "pinball": "Držte prst na hrací ploše a puštěním vystřelte kuličku. Klepnutím nebo podržením levé a pravé poloviny plochy ovládáte pálky. Máte 3 kuličky.",
  "jizda": "Vyhýbejte se překážkám ťuknutím vlevo nebo vpravo. Rychlost postupně roste. Bugina jede nejvýš 120 km/h; dojeďte s ní do cíle na 6500 m a odemkne se auto (150 km/h). Když dojedete do cíle i s ním, odemkne se sporťák (200 km/h), který cíl nemá. Ukládá se rekord každého vozu i celková ujetá vzdálenost.",
