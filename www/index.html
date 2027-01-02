@@ -809,6 +809,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.74", d:"2.1.2027", t:"Dřevorubec: stromy, které se dají pokácet sekerou, a počítadlo dřeva."},
   {v:"1.73", d:"2.1.2027", t:"Člověče, nezlob se: kostka se při hodu kutálí a zní věrněji, figurky skáčou pomaleji a hlasitěji."},
   {v:"1.72", d:"2.1.2027", t:"Cihličky: skrytý život a bonusové kuličky, 3 nové mapy, plocha až dolů a místo „kolo“ je „level“."},
   {v:"1.71", d:"2.1.2027", t:"Vesmírná bitva: opraveno, že od určité chvíle přilétaly jen velké lodě."},
@@ -3515,6 +3516,35 @@ const q=id=>document.getElementById(id), app=q("app"), screen=q("skok"), cv=q("s
 const T=36, VW=360, VH=440, G=1800, RUN=175, JUMP=640, PW=22, PH=30, KEY="minihry.skok";
 let plats, water, nextWater, vw=VW, vh=VH, cols, walls, foes, coins, p, cam, dist, lives, state="menu", keys={l:0,r:0,j:0}, raf=0, last=0, acc=0, gen, safe, buffer=0;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+// stromy: překážka jako bedna, porazí se deseti ranami sekery; stojí jen na trávě
+const TW=22, TH=62, CHOPS=10, SWING=.22;
+let trees, wood, nextTree, chop=null, chopT=0, pops=[];
+const treeAt=(x,y)=>trees.find(t=>x+PW>t.x&&x<t.x+TW&&y+PH>t.y-TH+.5&&y<t.y);
+// strom na daný sloupec, když se tam vejde; nepřátele z jeho místa odsune na jednu stranu
+function plant(i){
+  let x,l;
+  if(water[i]){
+    const o=plats.find(o=>!o.k&&o.w>=72&&i*T>=o.x&&i*T<o.x+o.w);
+    if(!o)return false; x=o.x+o.w*.64-TW/2; l=o.l;
+  } else {
+    l=cols[i]; if(!l||[-1,0,1].some(d=>cols[i+d]!==l||walls[i+d]))return false;
+    x=i*T+(T-TW)/2;
+    const move=[];
+    for(const f of foes){
+      const w=f.croc?42:28;
+      if(f.dead||f.base!==l||f.max+w<=x-2||f.min>=x+TW+2)continue;
+      if(f.max-(x+TW+2)>=24)move.push([f,x+TW+2,f.max]);
+      else if(x-w-2-f.min>=24)move.push([f,f.min,x-w-2]);
+      else return false;
+    }
+    for(const [f,min,max] of move){f.min=min;f.max=max;f.x=Math.max(min,Math.min(max,f.x))}
+  }
+  trees.push({x,y:VH-l*T,type:rnd(0,2),hp:CHOPS,shake:0});
+  return true;
+}
+function forest(){
+  for(let i=nextTree;i<cols.length-6;i++)if(plant(i)){nextTree=i+rnd(40,56);i=nextTree-1}
+}
 // svět po sloupcích: výška země v dílcích (0 = díra) a bedny nad ní
 function extend(to){
   while(cols.length<to){
@@ -3536,6 +3566,7 @@ function extend(to){
       if(two){add(a+1,a+3,a+2);add(a+5,a+n-1,a+n-2)}else add(a+1,a+n-1,a+n-2);
     } else for(let i=rnd(2,4);i>0;i--)cols.push(gen);
   }
+  forest();
 }
 // voda: moc široká na přeskočení, vede přes ni cesta po plošinách v několika výškách
 function river(){
@@ -3561,9 +3592,10 @@ function river(){
 const top=i=>i<0?99:cols[i]?cols[i]+(walls[i]||0):0;       // výška pevné části
 const floor=i=>VH-top(i)*T;
 const solid=(x,y)=>{const i=Math.floor(x/T),h=top(i);return h>0&&y>=VH-h*T};
-function reset(){cols=[];walls={};foes=[];plats=[];water={};nextWater=800;gen=2;extend(60);p={x:2*T,y:floor(2)-PH,vx:0,vy:0,on:true,face:1};cam=0;dist=0;lives=3;safe=2;buffer=0}
+function reset(){cols=[];walls={};foes=[];plats=[];water={};nextWater=800;gen=2;trees=[];wood=0;nextTree=rnd(40,70);chop=null;pops=[];extend(60);p={x:2*T,y:floor(2)-PH,vx:0,vy:0,on:true,face:1};cam=0;dist=0;lives=3;safe=2;buffer=0}
 function respawn(){ // nejbližší rovné místo před pádem
-  let i=Math.floor(p.x/T); while(i>0&&!(cols[i]&&cols[i-1]&&!walls[i]&&!walls[i-1]))i--;
+  let i=Math.floor(p.x/T); while(i>0&&!(cols[i]&&cols[i-1]&&!walls[i]&&!walls[i-1]&&!treeAt(i*T+4,floor(i)-PH-2)))i--;
+  chop=null;
   p={x:i*T+4,y:floor(i)-PH-2,vx:0,vy:0,on:false,face:1}; cam=Math.max(0,p.x-110); safe=2;
   foes.forEach(f=>{if(Math.abs(f.x-p.x)<150)f.dead=9});
 }
@@ -3572,7 +3604,7 @@ function hurt(){
   if(lives>0)return respawn();
   state="over"; const best=load(KEY)||0, rec=dist>best; if(rec)save(KEY,dist);
   if(rec)confetti();
-  show(`<b>${rec?"🏆 Nový rekord!":"Konec hry."}</b>Uběhl jsi ${dist} m<br>Rekord: ${Math.max(best,dist)} m`,"Hrát znovu");
+  show(`<b>${rec?"🏆 Nový rekord!":"Konec hry."}</b>Uběhl jsi ${dist} m, dřevo: ${wood}<br>Rekord: ${Math.max(best,dist)} m`,"Hrát znovu");
 }
 const hits=(x,y)=>solid(x,y)||solid(x+PW,y)||solid(x,y+PH/2)||solid(x+PW,y+PH/2)||solid(x,y+PH)||solid(x+PW,y+PH);
 function step(dt){
@@ -3581,7 +3613,8 @@ function step(dt){
   if(buffer>0&&p.on){p.vy=-JUMP;p.on=false;buffer=0;Snd.sfx([440,700],.05)}
   if(!keys.j&&p.vy<-250)p.vy=-250;
   p.vy=Math.min(700,p.vy+G*dt);
-  let nx=Math.max(cam,p.x+p.vx*dt); if(!hits(nx,p.y-.1))p.x=nx;
+  let nx=Math.max(cam,p.x+p.vx*dt); const bump=dir&&!hits(nx,p.y-.1)?treeAt(nx,p.y-.1):null;
+  if(!hits(nx,p.y-.1)&&!bump)p.x=nx;
   let ny=p.y+p.vy*dt; p.on=false;
   if(p.vy>=0&&(solid(p.x,ny+PH)||solid(p.x+PW,ny+PH))){
     const h=Math.max(top(Math.floor(p.x/T)),top(Math.floor((p.x+PW)/T))); ny=VH-h*T-PH-.01; p.vy=0; p.on=true;
@@ -3589,8 +3622,25 @@ function step(dt){
   if(p.vy>=0&&!p.on){ // na plošinu se dá jen dopadnout shora
     for(const o of plats){const y=VH-o.l*T;
       if(p.x+PW>o.x&&p.x<o.x+o.w&&p.y+PH<=y+.5&&ny+PH>=y){ny=y-PH-.01;p.vy=0;p.on=true;break}}
+    for(const t of trees){const y=t.y-TH;
+      if(!p.on&&p.x+PW>t.x&&p.x<t.x+TW&&p.y+PH<=y+.5&&ny+PH>=y){ny=y-PH-.01;p.vy=0;p.on=true}}
   }
   p.y=ny;
+  // kácení: začne nárazem do stromu, pak seká sám, dokud od něj dřevorubec neodejde
+  if(bump&&p.on&&!chop){chop=bump;chopT=0;p.face=dir}
+  if(chop){
+    const gap=p.face>0?chop.x-(p.x+PW):p.x-(chop.x+TW);
+    if(!p.on||dir&&dir!==p.face||gap<-1||gap>4||Math.abs(p.y+PH-chop.y)>2)chop=null;
+    else if((chopT+=dt)>=SWING){
+      chopT-=SWING; chop.hp--; chop.shake=.18; Snd.noise(.06,1400,"bandpass",.9); Snd.sweep(190,90,.09,"triangle",.5);
+      if(chop.hp<=0){
+        trees.splice(trees.indexOf(chop),1); wood++; pops.push({x:chop.x+TW/2,y:chop.y-TH-12,t:0}); chop=null;
+        Snd.noise(.3,600,"lowpass",.8); Snd.sfx([523,784],.09);
+      }
+    }
+  }
+  for(const t of trees)t.shake=Math.max(0,t.shake-dt);
+  for(const o of pops)o.t+=dt; pops=pops.filter(o=>o.t<1);
   if(water[Math.floor((p.x+PW/2)/T)]&&p.y+PH>VH-14){Snd.noise(.35,900,"lowpass",.4);return hurt()}
   if(p.y>VH+20)return hurt();
   for(const f of foes){
@@ -3687,6 +3737,53 @@ function dogB(ph){
   P("M-2,-13.500 L7,-13 L3,-10.500 Z","#7c1f28","#141110",.8);P("M-1,-13.500 l1,2.200 l1.200,-2 Z M3,-13.200 l1,2 l1.200,-1.800 Z","#fff");
   O(7,-20,2,1.500,"#ffcc33");O(6.600,-20,.8,1.300,"#111");P("M3.500,-23.500 L10,-21","","#141110",1.600);
 }
+// stromy kreslené od paty kmene [0,0]
+const ring=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+function oak(){
+  P("M-6,0 Q-3,-6 -4,-22 L-10,-32 L-6,-34 L-1,-27 L1,-36 L4,-35 L3,-24 L9,-31 L12,-28 L4,-19 Q3,-6 7,0 Z","#8a5a2e","#4d2f15");
+  P("M-1,-3 Q0,-12 -1,-19","","#6b4320",1);
+  const L=[[-13,-36,10],[13,-35,10],[-7,-47,11],[8,-48,11],[0,-38,12],[0,-52,8]];
+  for(const [x,y,r] of L)ring(x,y,r+1.3,"#1f5a22");
+  for(const [x,y,r] of L)ring(x,y,r,"#3c8f34");
+  for(const [x,y,r] of [[-10,-44,6],[4,-51,6],[-15,-38,4],[9,-40,5],[-2,-43,6]])ring(x,y,r,"#55ab42");
+  for(const [x,y] of [[-9,-49],[3,-55],[10,-45],[-16,-39],[-1,-36]])ring(x,y,1.8,"#7fca5a");
+}
+function spruce(){
+  P("M-4,0 L-3,-12 H3 L4,0 Z","#7a4c26","#3f2611");
+  const L=[[-9,-31,19],[-19,-40,16],[-28,-50,13],[-38,-60,10]];
+  for(const [y,top,w] of L)P(`M0,${top} L${w*.55},${y-9} L${w*.4},${y-9} L${w},${y} L${w*.55},${y-2} L${w*.3},${y+1} L0,${y-2} L${-w*.3},${y+1} L${-w*.55},${y-2} L${-w},${y} L${-w*.4},${y-9} L${-w*.55},${y-9} Z`,"#1f6b3a","#0f3a1f");
+  for(const [y,top,w] of L)P(`M0,${top+2} L${-w*.5},${y-6} L${-w*.15},${y-5} Z`,"#33894c");
+}
+function pine(){
+  P("M-5,0 Q-2,-20 -2,-46 L2,-46 Q3,-20 5,0 Z","#a4572b","#52290f");
+  P("M-1,-6 v-6 M1,-18 v-7 M-1,-30 v-5","","#7a3d1a",1);
+  P("M-1,-24 L-11,-29 M1,-33 L11,-38","","#8a4a24",2.4);
+  const K=(x,y,w,h)=>{P(`M${x-w},${y} Q${x-w*.9},${y-h*.8} ${x-w*.35},${y-h*.75} Q${x},${y-h*1.35} ${x+w*.4},${y-h*.8} Q${x+w},${y-h*.7} ${x+w},${y} q-4,4 -8,1 q-4,4 -8,0 ${w>11?"q-4,4 -8,0":""} Z`,"#2f6e55","#163d2d");
+    P(`M${x-w*.6},${y-h*.45} Q${x},${y-h*1.05} ${x+w*.55},${y-h*.5}`,"","#4c9677",2)};
+  K(-11,-27,9,9);K(11,-36,9,9);K(0,-44,17,12);K(0,-52,10,8);
+}
+const TREES=[oak,spruce,pine];
+// hromada tří kmenů (dva dole, jeden na nich); délka je čtyřnásobek průměru, vpředu je vidět řez
+function log1(x,y){
+  c.save();c.translate(x,y);c.rotate(-.34);
+  P("M0,-3.5 h23 q3,0 3,3.5 q0,3.5 -3,3.5 h-23 z","#8a5a2e","#3a220e",1);
+  P("M7,-1 h9 M11,1.5 h8","","#5f3a18",.8);
+  c.fillStyle="#e8bd82";c.strokeStyle="#3a220e";c.lineWidth=1;c.beginPath();c.ellipse(0,0,2.8,3.5,0,0,7);c.fill();c.stroke();
+  c.strokeStyle="#a8743c";c.lineWidth=.6;c.beginPath();c.ellipse(0,0,1.3,1.8,0,0,7);c.stroke();
+  c.restore();
+}
+// dva kmeny dole vedle sebe, třetí na nich
+function pile(x,y){log1(x,y);log1(x+7,y+1.5);log1(x+4,y-4.5)}
+// ruce se sekerou při kácení; u dřevorubce kresleného doprava
+function axe(u){
+  const ang=u<.65?-2.3-u*.4:-2.56+(u-.65)/.35*3;
+  c.save();c.translate(12,19);
+  c.rotate(ang);
+  P("M0,0 L8,0","","#eab48a",4); P("M5,0 H21","","#7a4c26",2.6);
+  P("M17,-1 L16,5.5 Q20,8 24,5.5 L22,-1 V-3 H17 Z","#c9d2dc","#3f4752",1);
+  ring(8,0,2.5,"#eab48a");
+  c.restore();
+}
 // plocha zabírá celou šířku; co je navíc na výšku, je obloha
 function size(){
   const d=Math.min(2,devicePixelRatio||1), cw=cv.clientWidth, ch=cv.clientHeight;
@@ -3717,6 +3814,12 @@ function draw(){
     c.strokeStyle="#9fdcff";c.lineWidth=2;for(let j=0;j<2;j++){c.beginPath();for(let q=0;q<=T;q+=6){const y=VH-14+j*11+Math.sin((i*T+q)/11+t*3+j*2)*2.5;q?c.lineTo(x+q,y):c.moveTo(x+q,y)}c.stroke()}
   }
   for(const o of plats){const x=o.x-cam;if(x>vw+10||x+o.w<-10)continue;c.save();c.translate(x,VH-o.l*T);(o.k?rockB:islandA)(o.w);c.restore()}
+  for(const o of trees){const x=o.x+TW/2-cam;if(x<-40||x>vw+40)continue;
+    c.save();c.translate(x+Math.sin(o.shake*90)*o.shake*14,o.y);c.scale(1.18,1.18);TREES[o.type]();c.restore();
+    if(o.hp<CHOPS){ // zásek v kmeni roste s každou ranou
+      const d=1.5+(CHOPS-o.hp)*.55,side=p.x<o.x?-1:1;P(`M${x+side*6},${o.y-20} L${x+side*(6-d)},${o.y-15} L${x+side*6},${o.y-10} Z`,"#f0cf95","#4d2f15",.8)}
+    if(o.shake>0)for(let q=0;q<4;q++){const u=1-o.shake/.18;c.fillStyle="#e0b378";c.fillRect(x+(p.x<o.x?-1:1)*(6+u*(8+q*5)),o.y-16-q*4+u*u*18,2.5,2.5)}
+  }
   for(const f of foes){
     const x=f.x-cam,y=VH-f.base*T, w=f.croc?42:28; if(x<-60||x>vw+20||f.dead>.4)continue;
     c.save();c.translate(x+w/2,y);
@@ -3731,12 +3834,17 @@ function draw(){
   if(!(safe>0&&Math.floor(safe*10)%2)){
     c.save();c.translate(p.x-cam,p.y);
     if(p.face<0){c.translate(PW,0);c.scale(-1,1)}
-    man(c,p.on&&p.vx?Math.sin(p.x/8)*4:0,!p.on);
+    man(c,p.on&&p.vx&&!chop?Math.sin(p.x/8)*4:0,!p.on);
+    if(chop)axe(chopT/SWING);
     c.restore();
   }
+  for(const o of pops){c.globalAlpha=1-o.t;c.font="bold 22px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
+    c.lineWidth=4;c.strokeStyle="#4d2f15";c.strokeText("+1",o.x-cam,o.y-o.t*22);c.fillStyle="#ffe14d";c.fillText("+1",o.x-cam,o.y-o.t*22)}
+  c.globalAlpha=1;
   c.restore();
   rr(8,8,vw-16,30,10,"#14213dbb");c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textBaseline="middle";
-  c.textAlign="left";c.fillText("❤".repeat(lives),18,24);c.textAlign="center";c.fillText(dist+" m",vw/2,24);c.textAlign="right";c.fillText("Rekord "+Math.max(dist,load(KEY)||0)+" m",vw-18,24);
+  c.textAlign="left";c.fillText("❤".repeat(lives),18,24);
+  pile(74,30);c.fillStyle="#fff";c.font="bold 15px system-ui,sans-serif";c.textAlign="left";c.fillText(wood,112,24);c.textAlign="center";c.fillText(dist+" m",vw/2,24);c.textAlign="right";c.fillText("Rekord "+Math.max(dist,load(KEY)||0)+" m",vw-18,24);
 }
 // veselá cestovní melodie
 const SONG={beat:.17,vol:.032,tune:[-4,null,0,3,null,0,-4,null,-2,null,1,5,null,1,-2,null,0,null,3,8,7,null,3,null,5,3,1,-2,-4,null,null,null],bass:[-28,-26,-28,-21]};
@@ -3755,12 +3863,12 @@ const pause=()=>{state="pause";keys={l:0,r:0,j:0};show("<b>Pauza</b>","Pokračov
 const go=()=>{state="run";q("sk-over").hidden=true;refresh()};
 const fresh=()=>{Hub.set("skok",null);reset();go()};
 q("sk-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("skok"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
-q("sk-cont").onclick=()=>{const d=Hub.get("skok");if(!d)return;reset();({cols,walls,foes,p,cam,dist,lives,gen,safe}=d);plats=d.plats||[];water=d.water||{};nextWater=d.nextWater||Math.max(800,cols.length+10);keys={l:0,r:0,j:0};pause()};
+q("sk-cont").onclick=()=>{const d=Hub.get("skok");if(!d)return;reset();({cols,walls,foes,p,cam,dist,lives,gen,safe}=d);trees=d.trees||[];wood=d.wood||0;nextTree=d.nextTree||cols.length+rnd(5,30);chop=null;pops=[];plats=d.plats||[];water=d.water||{};nextWater=d.nextWater||Math.max(800,cols.length+10);keys={l:0,r:0,j:0};pause()};
 q("sk-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("skok",null);Hub.drop(KEY);home()});
 Hub.add("skok",{screen,snap(){
   if(state==="menu")return;
   if(state==="over"||(!dist&&lives===3))return null;
-  return {cols,walls,foes,plats,water,nextWater,p,cam,dist,lives,gen,safe};
+  return {trees,wood,nextTree,cols,walls,foes,plats,water,nextWater,p,cam,dist,lives,gen,safe};
 }});
 q("skpause").onclick=()=>state==="run"?pause():q("sk-start").click();
 q("skmusic").onclick=()=>{Snd.toggleMusic();refresh()};
@@ -3782,9 +3890,9 @@ tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true
 {const k=document.createElement("canvas");k.width=k.height=320;const x=k.getContext("2d");x.translate(72,60);x.scale(8,8);man(x,3,true);
   tile.lastChild.insertAdjacentHTML("beforeend",'<image x="27" y="1" width="46" height="46" href="'+k.toDataURL()+'"/>')}
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
-window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on}),
+window.skok={state:()=>({state,dist,lives,x:p.x,on:p.on,wood,chop:chop?chop.hp:null}),
   jump:m=>{reset();extend(m+60);foes=[];p={x:(m+2)*T,y:floor(m+2)-PH,vx:0,vy:0,on:true,face:1};cam=p.x-130;dist=m;state="run";q("sk-over").hidden=true},
-  world:()=>({p,plats,water,foes,cols,walls}),set:o=>Object.assign(p,o),add:f=>foes.push(f),tick:n=>{for(let i=0;i<n;i++)step(1/120)},keys:o=>{Object.assign(keys,o);if(o.j)buffer=.14},
+  world:()=>({p,plats,water,foes,cols,walls,trees}),set:o=>Object.assign(p,o),add:f=>foes.push(f),tick:n=>{for(let i=0;i<n;i++)step(1/120)},keys:o=>{Object.assign(keys,o);if(o.j)buffer=.14},
   // pro zkoušky: automat drží vpravo a skáče před překážkou
   bot:n=>{state="run";keys={l:0,r:1,j:0};for(let k=0;k<n&&state==="run";k++){const i=Math.floor((p.x+PW+10)/T),h=top(Math.floor((p.x+PW/2)/T)),ahead=top(i);
     const foe=foes.some(f=>!f.dead&&f.x-p.x>0&&f.x-p.x<75&&Math.abs(VH-f.base*T-(p.y+PH))<50);
@@ -5286,7 +5394,7 @@ const HELP={
  "sudoku": "Ťukněte na prázdné pole a potom na číslo. Tlačítkem ✏️ si zapíšete poznámky. Opakující se číslo zčervená. S obtížností ubývá předvyplněných čísel.",
  "pisk": "Střídavě pokládejte křížky a kolečka, vyhrává první pětka v řadě. Hrát lze proti počítači nebo proti kamarádovi.",
  "lode": "Ťukáním střílíte na moře počítače. Po zásahu střílíte znovu. Flotilu tvoří čtverec 2×2, loď 1×2, loď 1×3 a od pokročilé obtížnosti také loď ve tvaru L. Expert má navíc loď 1×4. Mapa má 7×7, 9×9 nebo 11×11 polí. Lodě se navzájem nedotýkají. Vyhrává ten, kdo potopí celou soupeřovu flotilu.",
- "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. Body jsou za uběhnutou vzdálenost, máte 3 životy.",
+ "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. V cestě stojí stromy: dá se na ně vyskočit a přeskočit je, nebo do nich narazit a pokácet je sekerou, za každý dostanete dřevo. Body jsou za uběhnutou vzdálenost, máte 3 životy.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
