@@ -92,7 +92,7 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #kinfo div:not(:last-child){flex:1;padding:6px}
 #knext{width:72px;height:36px}
 #kjar{display:block;width:100%;height:calc(100vh - var(--sat) - var(--sab) - 220px);min-height:260px}
-#kctl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#kctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 #kctl button{height:62px;border-radius:16px;background:var(--blue);color:#fff;font-size:28px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #kctl button:active{background:var(--blue2)}
 #cinfo{display:flex;gap:6px;margin-bottom:8px;font-size:14px}
@@ -424,7 +424,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="kplay" hidden>
 <div id="kinfo"><div>Body: <span id="kscore">0</span></div><div>Rekord: <span id="kbest">0</span></div><div>Další <svg id="knext" viewBox="0 0 132 66"></svg></div></div>
 <svg id="kjar" viewBox="0 0 330 532"></svg>
-<div id="kctl"><button data-a="left" aria-label="Vlevo">◀</button><button data-a="turn" aria-label="Otočit">⟳</button><button data-a="drop" aria-label="Shodit">▼</button><button data-a="right" aria-label="Vpravo">▶</button></div>
+<div id="kctl"><button data-a="left" aria-label="Vlevo">◀</button><button data-a="turn" aria-label="Otočit">⟳</button><button data-a="right" aria-label="Vpravo">▶</button></div>
 </div>
 </div>
 </div>
@@ -799,6 +799,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.68", d:"2.1.2027", t:"Kuličky: tlačítko Dolů nahradilo ťuknutí na hrací plochu, ostatní tlačítka jsou větší."},
   {v:"1.67", d:"2.1.2027", t:"Dřevorubec: psi a krokodýli hýbou nohama, přibyla hudba, od 1200 m dvakrát víc nepřátel a od 1500 m těžší voda."},
   {v:"1.66", d:"1.1.2027", t:"Skokan: propracovanější východ z levelu."},
   {v:"1.65", d:"1.1.2027", t:"Skokan: nový 4. level a lépe vlající plášť."},
@@ -1566,7 +1567,8 @@ $("kback").onclick = () => { if (!$("kplay").hidden) return menu(); reset(); $("
 $("kpause").onclick = () => state === "pause" ? unpause() : pause();
 $("kmusic").onclick = () => { Snd.toggleMusic(); refresh(); };
 $("ksfx").onclick = () => { Snd.toggleSfx(); refresh(); };
-$("kjar").onclick = unpause;
+// ťuknutí na plochu shodí tvar; v pauze jen pokračuje
+$("kjar").onclick = () => state === "pause" ? unpause() : act("drop");
 for (const b of $("kctl").children) b.onclick = () => act(b.dataset.a);
 addEventListener("keydown", e => { const a = {ArrowLeft:"left",ArrowRight:"right",ArrowUp:"turn",ArrowDown:"drop"}[e.key]; if (a && !$("kulicky").hidden && state === "run") { e.preventDefault(); act(a); } });
 document.addEventListener("visibilitychange", () => { if ($("kulicky").hidden) return; if (document.hidden) pause(); refresh(); });
@@ -5157,7 +5159,7 @@ window.kachny={state:()=>G&&{level:G.level,score:G.score,ammo:G.ammo,left:G.left
 const HELP={
  "pexeso": "Otočte dvě karty. Když jsou stejné, zůstanou odkryté, jinak se otočí zpět. Ve dvou hráč po nalezené dvojici hraje znovu a vyhrává ten s více dvojicemi. Sami se snažte o co nejméně tahů. V rozložení 5×5 je prostřední pole volné.",
  "ludo": "Figurku nasadíte po hození šestky a po šestce házíte znovu. Když nemáte čím táhnout na cestě ani v domečku, máte tři pokusy. Soupeřova figurka, na kterou stoupnete, se vrátí na start. Na vlastní figurku stoupnout nejde. Vyhrává, kdo má jako první všechny čtyři figurky v domečku.",
- "kulicky": "Padající kuličky posouvejte, otáčejte a shazujte. Když se dotýkají čtyři a víc stejné barvy, zmizí. Hra končí, když se sklenice zaplní.",
+ "kulicky": "Padající kuličky posouvejte a otáčejte tlačítky, ťuknutím na hrací plochu je shodíte. Když se dotýkají čtyři a víc stejné barvy, zmizí. Hra končí, když se sklenice zaplní.",
  "cihly": "Posouvejte destičku prstem doleva a doprava a odrážejte kuličku do cihliček. Klepnutím kuličku vystřelíte. Po sestřelení všech cihliček přijde další kolo. Máte 3 životy. Obtížnost určuje počáteční rychlost kuličky a každá má vlastní rekord.",
  "automat": "Začínáte s 200 body a jedno zatočení stojí 10. Výhry najdete v tabulce pod automatem. Hraje se jen o body, ne o peníze. Po odchodu ze hry vám body zůstanou.",
  "pinball": "Držte prst na hrací ploše a puštěním vystřelte kuličku. Klepnutím nebo podržením levé a pravé poloviny plochy ovládáte pálky. Máte 3 kuličky.",
