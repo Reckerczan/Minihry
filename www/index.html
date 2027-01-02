@@ -825,6 +825,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.84", d:"2.1.2027", t:"HeliTaxi: ne každý turista chce hned odvézt a bublina se už necuká."},
   {v:"1.83", d:"2.1.2027", t:"HeliTaxi: noví turisté s lepší chůzí, na terase jich může čekat víc."},
   {v:"1.82", d:"2.1.2027", t:"HeliTaxi: nová šedá skála z vrstveného kamene."},
   {v:"1.81", d:"2.1.2027", t:"HeliTaxi: terasy dál od sebe a ovládání tažením prstu."},
@@ -5625,6 +5626,8 @@ const VW=360, HW=48, HH=28, GAP=115, KEY="minihry.heli", CHUNK=30;
 const PAD={x:8,w:132}, SHOP={x:222,w:130};
 const KINDS=Turista.KINDS, MAN=.68; // měřítko postav
 const anyKind=()=>rnd(0,KINDS.length-1);
+// turista na terase, který chce odvézt (má bublinu); ostatní se zatím jen kochají
+const wants=p=>p.at>0&&!p.done&&p.taxi!==false;
 let VH=600, S=2, h, people, job, coins, count, fuel, cam, clock=0, state="menu", keys={l:0,r:0,u:0}, raf=0, last=0, acc=0, pops=[], wait=0, dry=0, chopT=0, beepT=0, fuelT=0, why="";
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
@@ -5638,7 +5641,7 @@ const maxLedge=()=>Math.min(60,6+Math.floor(count*.8));
 function reset(){
   h={x:SHOP.x+40,y:-HH,vx:0,vy:0,on:0,face:-1,spin:0};tx=h.x;
   people=[];job=null;coins=0;count=0;fuel=100;pops=[];wait=0;dry=0;cam=40-VH;
-  h.on="ground"; station(); for(let i=0;i<4;i++)spawn();
+  h.on="ground"; station(); for(let i=0;i<6;i++)spawn();
 }
 // turista dole u nástupu (chce nahoru)
 function station(){people.push({at:0,x:34+rnd(0,30),look:anyKind(),walk:0,face:1,done:0})}
@@ -5651,7 +5654,8 @@ function spawn(){
   if(!from.length)return;
   const i=from[rnd(0,from.length-1)], o=ledge(i);
   const spots=[o.x+13,o.x+o.w/2,o.x+o.w-13].filter(x=>!on(i).some(p=>Math.abs(p.x-x)<34));
-  if(spots.length)people.push({at:i,x:spots[rnd(0,spots.length-1)],look:anyKind(),walk:0,face:1,done:0});
+  const taxi=!people.some(wants)||Math.random()<.6;
+  if(spots.length)people.push({at:i,x:spots[rnd(0,spots.length-1)],look:anyKind(),walk:0,face:1,done:0,taxi,later:rnd(15,45)});
 }
 let tx=0, finger=null;
 const clampX=x=>Math.max(2,Math.min(VW-HW-2,x));
@@ -5705,9 +5709,10 @@ function step(dt){
   const here=h.on===""?-1:h.on==="ground"?(atStop?0:-1):h.on;
   const mid=h.x+HW/2;
   let next=null;
-  if(!job)for(const p of people)if(!p.done&&p.at===here&&(!next||Math.abs(mid-p.x)<Math.abs(mid-next.x)))next=p;
+  if(!job)for(const p of people)if(!p.done&&p.at===here&&p.taxi!==false&&(!next||Math.abs(mid-p.x)<Math.abs(mid-next.x)))next=p;
   for(const p of people){
     const k=KINDS[p.look];
+    if(p.taxi===false&&(p.later-=dt)<=0)p.taxi=true; // po chvíli si taxi zavolá
     if(p.done){ // odchází, na terase se zastaví u kraje
       p.done+=dt; const o=p.at?ledge(p.at):null, x=p.x+p.dir*k.speed*.7*dt;
       if(o&&(x<o.x+7||x>o.x+o.w-7))p.walk=0; else{p.x=x;p.walk+=k.speed*.7*dt}
@@ -5731,7 +5736,7 @@ function step(dt){
   people=people.filter(p=>!p.gone&&!(p.done>2.4));
   // noví turisté
   if(wait>0){wait-=dt}else if(!people.some(p=>!p.at&&!p.done))station();
-  if(people.filter(p=>p.at&&!p.done).length<5&&Math.random()<dt*.5)spawn();
+  if(people.filter(wants).length<4&&people.filter(p=>p.at&&!p.done).length<7&&Math.random()<dt*.5)spawn();
   // málo paliva
   if(fuel>0&&fuel<25){beepT-=dt;if(beepT<=0){beepT=1.4;Snd.sfx([880],.1,"square")}}
   if(fuel<=0&&h.on!==""&&!(inShop&&coins>0)){dry+=dt;if(dry>1.2)end("Došlo palivo.")}else dry=0;
@@ -5782,7 +5787,7 @@ function man(x,y,p){
 }
 const height=p=>{const k=KINDS[p.look]||KINDS[0];return (k.thigh+k.shin+k.torso+k.head*2+7-(k.old?3:0))*MAN};
 function bubble(x,y){ // y = temeno hlavy
-  x=Math.max(24,Math.min(VW-24,x)); const t=y+Math.sin(clock*5+x)*1.5;
+  x=Math.max(24,Math.min(VW-24,x)); const t=y;
   rr(x-18,t-23,36,15,8,"#fff");poly([[x-3,t-9],[x+4,t-9],[x,y-3]],"#fff");text("taxi",x,t-15,11,"#14213d");
 }
 function ground(){
@@ -5830,7 +5835,7 @@ function draw(){
     const y=baseY(p.at)-cam; if(y<-10||y>VH+40)continue;
     c.globalAlpha=p.done?Math.max(0,Math.min(1,(2.4-p.done)/.7)):1;man(p.x,y,p);c.globalAlpha=1;
   }
-  for(const p of people)if(p.at&&!p.done)bubble(p.x,baseY(p.at)-cam-height(p));
+  for(const p of people)if(wants(p))bubble(p.x,baseY(p.at)-cam-height(p));
   c.save();c.translate(h.x,h.y-cam);
   if(h.face<0){c.translate(HW,0);c.scale(-1,1)}
   else c.translate(0,0);
@@ -5852,7 +5857,7 @@ function hud(){
   if(h.on==="ground"&&h.x+HW/2>SHOP.x&&fuel<=90&&!coins){s="Na tankování nemáš zlaťák";col="#ffb020"}
   text(s,VW/2,45,12,col);
   // šipky k turistům mimo obrazovku
-  const off=people.filter(p=>p.at&&!p.done);
+  const off=people.filter(wants);
   const up=off.filter(p=>baseY(p.at)-cam<66), down=off.filter(p=>baseY(p.at)-cam>VH+10);
   if(!job&&up.length){rr(VW/2-36,64,72,18,9,"#ffffffe0");text("▲ taxi "+up.length,VW/2,73,11,"#14213d")}
   if(!job&&down.length){rr(VW/2-36,VH-24,72,18,9,"#ffffffe0");text("▼ taxi "+down.length,VW/2,VH-15,11,"#14213d")}
@@ -5936,7 +5941,7 @@ const HELP={
  "pisk": "Střídavě pokládejte křížky a kolečka, vyhrává první pětka v řadě. Hrát lze proti počítači nebo proti kamarádovi.",
  "lode": "Ťukáním střílíte na moře počítače. Po zásahu střílíte znovu. Flotilu tvoří čtverec 2×2, loď 1×2, loď 1×3 a od pokročilé obtížnosti také loď ve tvaru L. Expert má navíc loď 1×4. Mapa má 7×7, 9×9 nebo 11×11 polí. Lodě se navzájem nedotýkají. Vyhrává ten, kdo potopí celou soupeřovu flotilu.",
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. V cestě stojí stromy: dá se na ně vyskočit a přeskočit je, nebo do nich narazit a pokácet je sekerou, za každý dostanete dřevo. Cílem je pokácet 100 stromů a postavit srub. Rekord se měří v uběhnutých metrech. Máte 3 životy.",
-"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá. Do stran letíte tažením prstu po obrazovce. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Když jich čeká na terase víc, nastoupí ten nejblíž. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
+"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá. Do stran letíte tažením prstu po obrazovce. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Kdo bublinu nemá, se zatím jen kochá a zavolá si taxi později. Když jich čeká na terase víc, nastoupí ten nejblíž. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
