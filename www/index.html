@@ -84,6 +84,9 @@ dialog p{margin-bottom:10px;line-height:1.45}
 #ldie{display:block;margin:10px auto 0;width:84px;height:84px;border-radius:18px;background:#fff;border:5px solid #999;padding:4px}
 #ldie svg{width:100%;height:100%}
 #ldie:disabled{cursor:default}
+#ldie.rolling{background:transparent;border-color:transparent!important;perspective:320px}
+#ldie .cube{position:relative;width:54px;height:54px;margin:6px auto;transform-style:preserve-3d}
+#ldie .cube i{position:absolute;inset:0;border-radius:10px;background:#fff;border:2px solid #9aa0ad;box-shadow:inset 0 0 10px #0000002e;backface-visibility:hidden}
 #lpick circle{cursor:pointer}
 #lpick .spin{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -806,6 +809,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.73", d:"2.1.2027", t:"Člověče, nezlob se: kostka se při hodu kutálí a zní věrněji, figurky skáčou pomaleji a hlasitěji."},
   {v:"1.72", d:"2.1.2027", t:"Cihličky: skrytý život a bonusové kuličky, 3 nové mapy, plocha až dolů a místo „kolo“ je „level“."},
   {v:"1.71", d:"2.1.2027", t:"Vesmírná bitva: opraveno, že od určité chvíle přilétaly jen velké lodě."},
   {v:"1.70", d:"2.1.2027", t:"Vesmírná bitva: zbraně i nepřátelské lodě se zlepšují pomaleji a velké lodě vydrží dvakrát víc."},
@@ -1305,11 +1309,32 @@ function draw() {
   $("lpieces").innerHTML = s; $("lpick").innerHTML = pick;
 }
 function say(t) { $("lturn").textContent = t; $("lturn").style.color = "var(--text)"; }
+// hod kostkou: okamžiky dopadů (v sekundách), podle nich poskakuje obrázek i zvuk
+const ROLL = 1100, KNOCKS = [0,.2,.37,.51,.63,.73,.82,.94];
+// natočení krychle, při kterém je vpředu dané číslo
+const FACE = {1:[0,0], 2:[0,-90], 3:[-90,0], 4:[90,0], 5:[0,90], 6:[0,180]};
+const SIDES = ["rotateY(0deg)","rotateY(90deg)","rotateX(90deg)","rotateX(-90deg)","rotateY(-90deg)","rotateY(180deg)"];
+function tumble(n) {
+  const el = $("ldie");
+  el.classList.add("rolling");
+  el.innerHTML = `<div class="cube">${SIDES.map((t,i) => `<i style="transform:${t} translateZ(27px)">${die(i+1)}</i>`).join("")}</div>`;
+  const spin = base => (Math.random() < .5 ? -1 : 1) * (base + Math.random()*180);
+  const end = [...FACE[n], 0], from = [end[0]+spin(720), end[1]+spin(720), spin(360)];
+  const frame = (t, lift) => { const p = 1 - (1 - t)**2, r = end.map((v,i) => from[i] + (v - from[i])*p);
+    return {offset: t, transform: `translateY(${-lift}px) rotateX(${r[0]}deg) rotateY(${r[1]}deg) rotateZ(${r[2]}deg)`}; };
+  const T = KNOCKS.map(k => k*1000/ROLL), keys = [];
+  T.forEach((t,i) => { keys.push(frame(t, 0)); const next = i+1 < T.length ? T[i+1] : 1; keys.push(frame((t+next)/2, 20*(1 - t)**1.5)); });
+  keys.push(frame(1, 0));
+  el.firstChild.animate(keys, {duration: ROLL, fill: "forwards"});
+}
+const settle = n => { $("ldie").classList.remove("rolling"); $("ldie").innerHTML = die(n); };
 // zvuky hry (bez hudby)
 const sound = {
-  dice() { [0,.06,.11,.19].forEach((d,i) => Snd.noise(.035, 1800 + i*500, "bandpass", .8, d)); Snd.sweep(240, 150, .07, "triangle", .25, .24); },
-  step() { Snd.sweep(520, 340, .06, "triangle", .2); },
-  enter() { Snd.sweep(300, 800, .16, "triangle", .3); },
+  // kostka na stole: odrazy se zkracují a slábnou, každý je cvaknutí a dutý ťuk dřeva
+  dice() { KNOCKS.forEach((d,i) => { const v = 1 - i*.085, k = .85 + Math.random()*.3;
+    Snd.noise(.022, 3200*k, "bandpass", 1.1*v, d); Snd.noise(.05, 900*k, "bandpass", .7*v, d); Snd.sweep(230*k, 120, .06, "sine", .45*v, d); }); },
+  step() { Snd.sweep(520, 340, .07, "triangle", .5); },
+  enter() { Snd.sweep(300, 800, .16, "triangle", .6); },
   kick() { Snd.noise(.12, 700, "lowpass", .9); Snd.sweep(700, 110, .4, "square", .2, .03); },
   home() { Snd.sfx([660,880,1320], .12, "triangle"); },
   none() { Snd.sweep(200, 130, .25, "sawtooth", .16); },
@@ -1329,24 +1354,27 @@ function startTurn() {
 function throwDie() {
   if (phase !== "roll") return;
   phase = "busy"; $("ldie").disabled = true;
-  roll = 1 + Math.floor(Math.random()*6); $("ldie").innerHTML = die(roll);
+  roll = 1 + Math.floor(Math.random()*6); tumble(roll);
   sound.dice();
   tries--;
   if (!isBot(turn)) throws++;
   moves = legal(turn, roll);
-  if (!moves.length) {
-    if (roll !== 6 && tries > 0) {
+  const again = !moves.length && roll !== 6 && tries > 0;
+  // výsledek se zapamatuje hned, ať ho nejde přehodit odchodem během otáčení
+  if (moves.length) remember({phase: "pick", roll, tries});
+  else if (again) remember({phase: "roll", tries});
+  else remember({phase: "roll", turn: roll !== 6 ? seats[(seats.indexOf(turn)+1) % seats.length] : turn});
+  later(() => {
+    settle(roll);
+    if (moves.length) return play();
+    if (again) {
       say(who(turn) + `: padlo ${roll}, zbývá pokusů: ${tries}`);
-      remember({phase: "roll", tries});
       return later(() => { phase = "roll"; $("ldie").disabled = isBot(turn); if (isBot(turn)) throwDie(); }, 500);
     }
     say(who(turn) + `: padlo ${roll}, nelze táhnout`);
     sound.none();
-    remember({phase: "roll", turn: roll !== 6 ? seats[(seats.indexOf(turn)+1) % seats.length] : turn});
-    return later(endTurn, 1100);
-  }
-  remember({phase: "pick", roll, tries});
-  play();
+    later(endTurn, 1100);
+  }, ROLL);
 }
 function play() {
   const same = moves.every(m => m.from === moves[0].from);
@@ -1371,7 +1399,7 @@ function move(m) {
     pieces[q][m.i] = start ? 0 : pieces[q][m.i] + 1;
     draw();
     if (start) sound.enter(); else sound.step();
-    if (pieces[q][m.i] < m.to) return later(step, 130);
+    if (pieces[q][m.i] < m.to) return later(step, 260);
     if (m.to < 40 && seats.some(o => o !== q && pieces[o].some(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to)))) sound.kick();
     else if (m.to >= 40) sound.home();
     if (m.to < 40) for (const o of seats) if (o !== q) pieces[o] = pieces[o].map(p => p >= 0 && p < 40 && abs(o,p) === abs(q,m.to) ? -1 : p);
@@ -1410,7 +1438,7 @@ function newGame() {
 function board() {
   $("lsetup").hidden = true; $("lplay").hidden = false;
   $("lboard").innerHTML = `<svg viewBox="0 0 ${W} ${W}" font-family="sans-serif">${background()}<g id="lpieces"></g><g id="lpick"></g></svg>`;
-  $("ldie").innerHTML = die(6);
+  settle(6);
 }
 function setup() { gen++; phase = "over"; $("lresult").close(); $("lsetup").hidden = false; $("lplay").hidden = true; }
 // nejvýš 4 figurkové barvy: nepoužitelné volby počítačů zašednou
@@ -1451,7 +1479,7 @@ Hub.add("ludo", {screen: $("ludo"), menu: $("lsetup"), play: $("lstart"),
     if (d.phase === "roll" && !d.tries) return startTurn();
     phase = "roll"; $("ldie").style.borderColor = COL[turn]; $("ldie").disabled = isBot(turn);
     if (d.phase === "roll") { tries = d.tries; say(who(turn) + (isBot(turn) ? " hází…" : ": hoď kostkou")); draw(); if (isBot(turn)) later(throwDie, 600); return; }
-    phase = "busy"; $("ldie").disabled = true; roll = d.roll; tries = d.tries; $("ldie").innerHTML = die(roll); moves = legal(turn, roll);
+    phase = "busy"; $("ldie").disabled = true; roll = d.roll; tries = d.tries; settle(roll); moves = legal(turn, roll);
     say(who(turn) + `: padlo ${roll}`); draw(); play();
   }});
 window.ludo = { state: () => ({pieces, phase, turn, seats}) };
