@@ -799,6 +799,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 22; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.66", d:"1.1.2027", t:"Skokan: propracovanější východ z levelu."},
   {v:"1.65", d:"1.1.2027", t:"Skokan: nový 4. level a lépe vlající plášť."},
   {v:"1.64", d:"1.1.2027", t:"Skákačka se jmenuje Dřevorubec: širší plocha, psi, od 400 m krokodýli a od 800 m voda s plošinami."},
   {v:"1.63", d:"1.1.2027", t:"Skákačka: místo robůtka běhá zarostlý chlap."},
@@ -4527,6 +4528,19 @@ function city(list,par,col,lamp,cam){
     if(t.lit>.55){box(x+t.w*.25,H-t.h+18,4,7,lamp);box(x+t.w*.62,H-t.h+40,4,7,lamp)}
   }
 }
+const ell=(x,y,a,b,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()};
+// východ: vírová brána v kamenném prstenci
+function gate(x,y,t){
+  const cy=y-44,p=.5+.5*Math.sin(t*5);
+  ell(x,cy,40+p*3,58+p*3,"#ffb02e1c");
+  ell(x,cy,29,47,"#3a2a4a");ell(x,cy,23,41,"#ffb02e");
+  const g=c.createRadialGradient(x,cy,2,x,cy,40);g.addColorStop(0,"#fff");g.addColorStop(.35,"#ffe27a");g.addColorStop(1,"#ff7a1e");ell(x,cy,21,39,g);
+  c.save();c.translate(x,cy);c.scale(.54,1);
+  for(let k=0;k<4;k++){c.strokeStyle="#fff9";c.lineWidth=2.4;c.beginPath();for(let i=0;i<=30;i++){const u=i/30,a=k*Math.PI/2+u*3.6-t*4,r=u*37;c[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r)}c.stroke()}c.restore();
+  for(let i=0;i<12;i++){const a=i/12*6.283;c.save();c.translate(x+Math.cos(a)*26,cy+Math.sin(a)*44);c.rotate(Math.atan2(Math.sin(a)/44,Math.cos(a)/26));
+    c.fillStyle="#574470";c.fillRect(-4,-6,8,12);c.fillStyle="#7c64a0";c.fillRect(-4,-6,8,3);if(i%2==0){c.fillStyle=(Math.floor(t*3)+i/2)%3<1?"#fff3b0":"#ffb02e";c.fillRect(-1.5,-2,3,4)}c.restore()}
+  for(let i=0;i<14;i++){const u=(t*.6+i*.137)%1,a=i*2.4+u*3,r=(1-u)*1.5+.25;ell(x+Math.cos(a)*28*r-(1-u)*14,cy+Math.sin(a)*46*r,1.7*u+.4,1.7*u+.4,"#ffe27a")}
+  ell(x,y,34,4,"#ffb02e55")}
 // běžecký cyklus: [fáze, úhel stehna (+ dopředu), ohnutí kolene] ve stupních
 const GAIT=[[0,32,20],[.15,6,38],[.33,-32,18],[.5,-22,95],[.68,18,115],[.85,48,55]];
 function gait(u,i){
@@ -4596,8 +4610,7 @@ function draw(){
     for(let i=28;i<w-6;i+=46){box(x+i,b.y+4,2,8,"#151a30")}
     box(x,b.y,w,3,EDGE[L]);box(x,b.y,4,16,EDGE[L]);box(x+w-4,b.y,4,16,EDGE[L]);
   }
-  {const x=GOAL-cam, y=boards.at(-1).y;if(x<W+60){const pulse=.5+.5*Math.sin(clock*5);
-    for(let i=3;i>=0;i--){c.fillStyle=["#fff","#ffe27a","#ffb02e99","#ffb02e44"][i];c.beginPath();c.ellipse(x,y-42,8+i*6+pulse*2,32+i*5+pulse*2,0,0,7);c.fill()}}}
+  {const x=GOAL-cam;if(x<W+60)gate(x,boards.at(-1).y,clock)}
   runner(r.x-cam,r.y);
   c.restore();
   // ukazatel postupu a životy
