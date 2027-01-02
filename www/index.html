@@ -260,7 +260,7 @@ header.bar h1{flex:1;min-width:0;font-size:24px;line-height:1.1;text-align:cente
 #ht-field{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 #ht-pad{display:flex;width:100%;max-width:420px;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #ht-pad button{height:66px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:26px;font-weight:700;flex:1;touch-action:none}
-#ht-pad button[data-k="u"]{flex:1.7;background:#1d6fdc;color:#fff;margin-left:14px;font-size:22px}
+#ht-pad button[data-k="u"]{background:#1d6fdc;color:#fff;font-size:22px}
 #tanky [hidden],#mys [hidden]{display:none}
 #tanky .body,#mys .body{display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto}
 #t-play,#y-play{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -662,7 +662,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <div id="heli" class="screen" hidden>
 <header class="bar"><button class="back" id="htback" aria-label="Zpět">←</button><h1>HeliTaxi</h1><div class="icons"><button id="htpause"></button><button id="htsfx"></button></div></header>
 <div class="body"><div id="ht-wrap"><canvas id="ht-field" aria-label="Skála s terasami"></canvas>
-<div class="over" id="ht-over"><p id="ht-msg"></p><button class="big" id="ht-cont" hidden>Pokračovat ve hře</button><button class="big" id="ht-start">Hrát</button><button class="big alt" id="ht-reset" hidden>Vymazat rekord</button></div></div><div id="ht-pad"><button data-k="l" aria-label="Doleva">◀</button><button data-k="r" aria-label="Doprava">▶</button><button data-k="u" aria-label="Nahoru">▲ NAHORU</button></div></div></div>
+<div class="over" id="ht-over"><p id="ht-msg"></p><button class="big" id="ht-cont" hidden>Pokračovat ve hře</button><button class="big" id="ht-start">Hrát</button><button class="big alt" id="ht-reset" hidden>Vymazat rekord</button></div></div><div id="ht-pad"><button data-k="u" aria-label="Nahoru">▲ NAHORU</button></div></div></div>
 <div id="vesmir" class="screen" hidden>
 <header class="bar"><button class="back" id="wback" aria-label="Zpět">←</button><h1>Vesmírná bitva</h1><div class="icons"><button id="wpause"></button><button id="wsfx"></button></div></header>
 <div class="body"><div id="w-wrap"><canvas id="w-field" width="720" height="1120" aria-label="Vesmír"></canvas>
@@ -825,6 +825,7 @@ body:has(#paused[open]) #bb-board{visibility:hidden}
 <script>
 const GAMES = 23; // počet tlačítek v menu
 const HISTORY = [ // nejnovější nahoře
+  {v:"1.81", d:"2.1.2027", t:"HeliTaxi: terasy dál od sebe a ovládání tažením prstu."},
   {v:"1.80", d:"2.1.2027", t:"Nová hra HeliTaxi: vozíte vrtulníkem turisty na skalní terasy."},
   {v:"1.79", d:"2.1.2027", t:"Dřevorubec: hezčí tráva na zemi a oprava nápisu na závěru. Menší název na dlaždici."},
   {v:"1.78", d:"2.1.2027", t:"Dřevorubec: bedny nahradily skály."},
@@ -5506,7 +5507,7 @@ window.kachny={state:()=>G&&{level:G.level,score:G.score,ammo:G.ammo,left:G.left
 /* ---- HeliTaxi ---- */
 (() => {
 const q=id=>document.getElementById(id), app=q("app"), screen=q("heli"), cv=q("ht-field"), c=cv.getContext("2d");
-const VW=360, HW=48, HH=28, GAP=88, KEY="minihry.heli", CHUNK=30;
+const VW=360, HW=48, HH=28, GAP=115, KEY="minihry.heli", CHUNK=30;
 const PAD={x:8,w:132}, SHOP={x:222,w:130};
 let VH=600, S=2, h, people, job, coins, count, fuel, cam, clock=0, state="menu", keys={l:0,r:0,u:0}, raf=0, last=0, acc=0, pops=[], wait=0, dry=0, chopT=0, beepT=0, fuelT=0, why="";
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -5519,7 +5520,7 @@ function ledge(i){
 }
 const maxLedge=()=>Math.min(60,6+Math.floor(count*.8));
 function reset(){
-  h={x:SHOP.x+40,y:-HH,vx:0,vy:0,on:0,face:-1,spin:0};
+  h={x:SHOP.x+40,y:-HH,vx:0,vy:0,on:0,face:-1,spin:0};tx=h.x;
   people=[];job=null;coins=0;count=0;fuel=100;pops=[];wait=0;dry=0;cam=40-VH;
   h.on="ground"; station(); spawn(); spawn(); spawn();
 }
@@ -5533,6 +5534,8 @@ function spawn(){
   const i=free[rnd(0,free.length-1)], o=ledge(i);
   people.push({at:i,x:Math.random()<.5?o.x+14:o.x+o.w-14,look:rnd(0,3),walk:0,done:0});
 }
+let tx=0, finger=null;
+const clampX=x=>Math.max(2,Math.min(VW-HW-2,x));
 const plats=()=>{
   const list=[{at:0,x:-50,w:VW+100,y:0}];
   const a=Math.max(1,Math.floor((-(h.y)-250)/GAP));
@@ -5547,18 +5550,17 @@ function end(text){
 }
 function step(dt){
   clock+=dt;
-  const thrust=keys.u&&fuel>0, dir=fuel>0?keys.r-keys.l:0;
-  // pohyb
-  if(dir)h.face=dir;
-  if(h.on===""){h.vx+=(dir*150-h.vx)*Math.min(1,dt*(dir?4:2.5))}else h.vx=0;
+  const thrust=keys.u&&fuel>0;
+  // pohyb: vrtulník letí za místem, kam ho posunul prst (klávesy jen na počítači)
+  if(keys.l!==keys.r)tx=clampX(tx+(keys.r-keys.l)*170*dt);
   if(thrust){h.vy=Math.max(-150,h.vy-430*dt);h.on=""}
   else if(h.on==="") h.vy=Math.min(fuel>0?105:170,h.vy+230*dt);
-  if(h.on!==""&&dir){ // bez plynu po plošině nejede, jen se otočí
-    h.vx=0}
   if(h.on===""){
-    fuel=Math.max(0,fuel-(thrust?1.4:.4)*dt);
+    const d=fuel>0?tx-h.x:0; if(Math.abs(d)>4)h.face=Math.sign(d);
+    h.vx+=(Math.max(-220,Math.min(220,d*6))-h.vx)*Math.min(1,dt*8);
+    fuel=Math.max(0,fuel-(thrust?1.1:.3)*dt);
     const py=h.y; h.x+=h.vx*dt; h.y+=h.vy*dt;
-    if(h.x<2){h.x=2;h.vx=Math.abs(h.vx)*.4} if(h.x>VW-HW-2){h.x=VW-HW-2;h.vx=-Math.abs(h.vx)*.4}
+    h.x=clampX(h.x);
     const cx=h.x+HW/2;
     for(const o of plats()){
       const th=o.at===0||o.y===0?999:14;
@@ -5568,11 +5570,12 @@ function step(dt){
       }
       if(o.y!==0&&h.x+HW-6>o.x&&h.x+6<o.x+o.w&&h.y+HH>o.y+2&&h.y<o.y+th){ // náraz zdola nebo z boku, jen se odrazí
         if(py>=o.y+th-2){h.y=o.y+th;h.vy=40}
-        else{const left=cx<o.x+o.w/2;h.x=left?o.x-HW+6:o.x+o.w-6;h.vx=left?-60:60}
+        else{const left=cx<o.x+o.w/2;h.x=left?o.x-HW+6:o.x+o.w-6;h.vx=0;tx=h.x}
         Snd.noise(.08,300,"lowpass",.4);
       }
     }
   }
+  if(h.on!=="")tx=h.x; // na zemi se neposouvá
   h.spin+=dt*(h.on===""||thrust?38:fuel>0?12:0);
   if(thrust){chopT-=dt;if(chopT<=0){chopT=.11;Snd.noise(.07,230,"lowpass",.22)}}
   // tankování v dílně
@@ -5746,12 +5749,12 @@ function frame(t){
   while(acc>=1/120){if(state==="run")step(1/120);else if(state==="menu"){clock+=1/120;h.spin+=.1}acc-=1/120}
   draw(); raf=requestAnimationFrame(frame);
 }
-const release=()=>{keys={l:0,r:0,u:0}};
+const release=()=>{keys={l:0,r:0,u:0};finger=null;if(h)tx=h.x};
 const pause=()=>{state="pause";release();show("<b>Pauza</b>","Pokračovat")};
 const go=()=>{state="run";release();q("ht-over").hidden=true;refresh()};
 const fresh=()=>{Hub.set("heli",null);reset();go()};
 q("ht-start").onclick=()=>{if(state==="pause")return go();if(state==="menu"&&Hub.get("heli"))return Hub.ask("Začít znovu?","Rozehraná hra se smaže.","Začít znovu",fresh);fresh()};
-q("ht-cont").onclick=()=>{const d=Hub.get("heli");if(!d)return;reset();({h,people,job,coins,count,fuel,wait}=d);size();camera(1);go()};
+q("ht-cont").onclick=()=>{const d=Hub.get("heli");if(!d)return;reset();({h,people,job,coins,count,fuel,wait}=d);if(typeof h.on==="number")h.y=ledge(h.on).y-HH;size();camera(1);go()};
 q("ht-reset").onclick=()=>Hub.ask("Vymazat rekord?","Smaže se rekord i rozehraná hra. Nejde to vrátit.","Ano, smazat",()=>{Hub.set("heli",null);Hub.drop(KEY);home()});
 Hub.add("heli",{screen,snap(){
   if(state==="menu")return;
@@ -5766,6 +5769,11 @@ for(const b of q("ht-pad").children){
   for(const t of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(t,()=>keys[k]=0);
   b.addEventListener("contextmenu",e=>e.preventDefault());
 }
+// tažení prstem po obrazovce, jako destička v Cihličkách
+cv.addEventListener("pointerdown",e=>{e.preventDefault();finger={id:e.pointerId,x:e.clientX};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!finger||e.pointerId!==finger.id||state!=="run")return;const d=(e.clientX-finger.x)*VW/cv.clientWidth;finger.x=e.clientX;if(h.on===""||keys.u)tx=clampX(tx+d*1.2)});
+for(const t of ["pointerup","pointercancel","lostpointercapture"])cv.addEventListener(t,e=>{if(finger&&e.pointerId===finger.id)finger=null});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
 const MAP={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u"," ":"u"};
 addEventListener("keydown",e=>{const k=MAP[e.key];if(!screen.hidden&&k){e.preventDefault();keys[k]=1}});
 addEventListener("keyup",e=>{const k=MAP[e.key];if(!screen.hidden&&k)keys[k]=0});
@@ -5778,7 +5786,7 @@ tile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 100 70" aria-hidden="true
   tile.lastChild.insertAdjacentHTML("beforeend",'<image x="-2" y="-4" width="66" height="66" href="'+k.toDataURL()+'"/>')}
 tile.onclick=()=>{app.hidden=true;screen.hidden=false;home();cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(frame)};
 window.heli={state:()=>({state,fuel,coins,count,job,x:h.x,y:h.y,on:h.on,why}),people:()=>people,ledge,
-  set:o=>{if("fuel"in o)fuel=o.fuel;if("coins"in o)coins=o.coins;if("count"in o)count=o.count;if(o.h)Object.assign(h,o.h);camera(1)},
+  set:o=>{if("fuel"in o)fuel=o.fuel;if("coins"in o)coins=o.coins;if("count"in o)count=o.count;if(o.h){Object.assign(h,o.h);tx=h.x}camera(1)},
   keys:o=>Object.assign(keys,o),tick:n=>{for(let i=0;i<n;i++)if(state==="run")step(1/120)}};
 })();
 </script>
@@ -5801,7 +5809,7 @@ const HELP={
  "pisk": "Střídavě pokládejte křížky a kolečka, vyhrává první pětka v řadě. Hrát lze proti počítači nebo proti kamarádovi.",
  "lode": "Ťukáním střílíte na moře počítače. Po zásahu střílíte znovu. Flotilu tvoří čtverec 2×2, loď 1×2, loď 1×3 a od pokročilé obtížnosti také loď ve tvaru L. Expert má navíc loď 1×4. Mapa má 7×7, 9×9 nebo 11×11 polí. Lodě se navzájem nedotýkají. Vyhrává ten, kdo potopí celou soupeřovu flotilu.",
  "skok": "Běhejte šipkami a skákejte tlačítkem SKOK (delší podržení = vyšší skok). Vyhýbejte se dírám, psy můžete zašlápnout shora jedním skokem. Od 400 m potkáte krokodýly, na ty je potřeba skočit dvakrát. Od 800 m je voda, přes kterou se přeskákejte po plošinách ve vzduchu. Od 1200 m přibývá nepřátel a od 1500 m je voda těžší. V cestě stojí stromy: dá se na ně vyskočit a přeskočit je, nebo do nich narazit a pokácet je sekerou, za každý dostanete dřevo. Cílem je pokácet 100 stromů a postavit srub. Rekord se měří v uběhnutých metrech. Máte 3 životy.",
-"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá, šipkami letíte do stran. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
+"heli": "Tlačítkem NAHORU stoupáte, bez něj vrtulník pomalu klesá. Do stran letíte tažením prstu po obrazovce. Turista na terase hlásí bublinou „taxi“; přistaňte u něj a odvezte ho dolů na výstup. Turista čekající dole chce na terasu označenou „cíl“. Za každý odvoz je zlaťák. Palivo doplníte přistáním u servisu vpravo dole, 1 zlaťák za kus nádrže. Když palivo dojde, hra končí.",
  "vesmir": "Loď řiďte tahem prstu, střílí sama. Za zásahy získáváte silnější zbraně, ale přilétají i silnější nepřátelé. Máte 3 životy.",
  "tanky": "Nastavte úhel a sílu a vystřelte. Vítr střelu odklání a výbuchy boří terén. Prohrává tank, který přijde o všechnu výdrž. Hrát lze proti počítači nebo proti kamarádovi.",
  "bublinky": "Ťukni na skupinu tří a více sousedících bublinek stejné barvy. Praskne, bublinky nad ní propadnou dolů a shora napadají další ze zásobníku. Když zásobník dojde, bublinky se sesouvají i doleva. Za 3 bublinky jsou 3 body, za 4 pět, za 5 sedm a za 6 devět, dál po jednom bodu, nejvýš 30. Kdykoli si můžete pomoct: Promíchat za 5 bodů, Přebarvit za 10 bodů. Když nemáte dost, vezme se jen to, co máte. Level končí, když praskne všechno. Levelů je 6, pole roste od 7×7 do 12×12. Rekord je nejvyšší dosažený počet bodů, čas je jen pro informaci.",
